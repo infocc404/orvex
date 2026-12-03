@@ -35,6 +35,7 @@ export function initScannerEditor({ onInsert, onStatus = () => {} }) {
     if (stream) stream.getTracks().forEach(track => track.stop());
     stream = null;
     video.srcObject = null;
+    video.hidden = true;
     $('cameraStart').disabled = false;
     $('cameraCapture').disabled = true;
   }
@@ -44,32 +45,41 @@ export function initScannerEditor({ onInsert, onStatus = () => {} }) {
     dialog.close();
   }
 
-  function drawPreview() {
-    if (!sourceBitmap) return;
+  function renderProcessedCanvas(maxDimension = 0) {
+    if (!sourceBitmap) return null;
     const rotated = Math.abs(rotation % 180) === 90;
     const baseWidth = rotated ? sourceBitmap.height : sourceBitmap.width;
     const baseHeight = rotated ? sourceBitmap.width : sourceBitmap.height;
-    const scale = Math.min(1100 / baseWidth, 760 / baseHeight, 1);
-    const width = Math.max(1, Math.round(baseWidth * scale));
-    const height = Math.max(1, Math.round(baseHeight * scale));
-    canvas.width = width;
-    canvas.height = height;
-    ctx.save();
-    ctx.translate(width / 2, height / 2);
-    ctx.rotate(rotation * Math.PI / 180);
-    ctx.drawImage(sourceBitmap, -sourceBitmap.width * scale / 2, -sourceBitmap.height * scale / 2, sourceBitmap.width * scale, sourceBitmap.height * scale);
-    ctx.restore();
-    const image = ctx.getImageData(0, 0, width, height);
+    const scale = maxDimension ? Math.min(maxDimension / baseWidth, maxDimension / baseHeight, 1) : 1;
+    const output = document.createElement('canvas');
+    output.width = Math.max(1, Math.round(baseWidth * scale));
+    output.height = Math.max(1, Math.round(baseHeight * scale));
+    const outputContext = output.getContext('2d', { willReadFrequently: true });
+    outputContext.save();
+    outputContext.translate(output.width / 2, output.height / 2);
+    outputContext.rotate(rotation * Math.PI / 180);
+    outputContext.drawImage(sourceBitmap, -sourceBitmap.width * scale / 2, -sourceBitmap.height * scale / 2, sourceBitmap.width * scale, sourceBitmap.height * scale);
+    outputContext.restore();
+    const pixels = outputContext.getImageData(0, 0, output.width, output.height);
     const factor = (259 * (contrast + 255)) / (255 * (259 - contrast));
-    for (let i = 0; i < image.data.length; i += 4) {
-      let r = clamp(factor * (image.data[i] - 128) + 128 + brightness * 2.55, 0, 255);
-      let g = clamp(factor * (image.data[i + 1] - 128) + 128 + brightness * 2.55, 0, 255);
-      let b = clamp(factor * (image.data[i + 2] - 128) + 128 + brightness * 2.55, 0, 255);
+    for (let i = 0; i < pixels.data.length; i += 4) {
+      let r = clamp(factor * (pixels.data[i] - 128) + 128 + brightness * 2.55, 0, 255);
+      let g = clamp(factor * (pixels.data[i + 1] - 128) + 128 + brightness * 2.55, 0, 255);
+      let b = clamp(factor * (pixels.data[i + 2] - 128) + 128 + brightness * 2.55, 0, 255);
       if (grayscale || threshold) r = g = b = .299 * r + .587 * g + .114 * b;
       if (threshold) r = g = b = r > 170 ? 255 : 0;
-      image.data[i] = r; image.data[i + 1] = g; image.data[i + 2] = b;
+      pixels.data[i] = r; pixels.data[i + 1] = g; pixels.data[i + 2] = b;
     }
-    ctx.putImageData(image, 0, 0);
+    outputContext.putImageData(pixels, 0, 0);
+    return output;
+  }
+
+  function drawPreview() {
+    if (!sourceBitmap) return;
+    const preview = renderProcessedCanvas(1100);
+    canvas.width = preview.width; canvas.height = preview.height;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(preview, 0, 0);
     $('scannerPreviewEmpty').hidden = true;
     canvas.hidden = false;
     $('scannerSave').disabled = false;
@@ -86,6 +96,9 @@ export function initScannerEditor({ onInsert, onStatus = () => {} }) {
     $('scannerContrast').value = '0';
     $('scannerGray').checked = false;
     $('scannerBw').checked = false;
+    $('scannerCropX').value = '0'; $('scannerCropY').value = '0';
+    $('scannerCropW').value = String(sourceBitmap.width);
+    $('scannerCropH').value = String(sourceBitmap.height);
     drawPreview();
   }
 
@@ -97,6 +110,7 @@ export function initScannerEditor({ onInsert, onStatus = () => {} }) {
     try {
       stopCamera();
       stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
+      video.hidden = false;
       video.srcObject = stream;
       await video.play();
       $('cameraStart').disabled = true;
@@ -119,13 +133,14 @@ export function initScannerEditor({ onInsert, onStatus = () => {} }) {
 
   async function save() {
     if (!sourceBitmap) return;
+    const processed = renderProcessedCanvas();
     const crop = normalizeCropRect({
       x: $('scannerCropX').value, y: $('scannerCropY').value,
       width: $('scannerCropW').value, height: $('scannerCropH').value
-    }, canvas.width, canvas.height);
+    }, processed.width, processed.height);
     const output = document.createElement('canvas');
     output.width = crop.width; output.height = crop.height;
-    output.getContext('2d').drawImage(canvas, crop.x, crop.y, crop.width, crop.height, 0, 0, crop.width, crop.height);
+    output.getContext('2d').drawImage(processed, crop.x, crop.y, crop.width, crop.height, 0, 0, crop.width, crop.height);
     const blob = await new Promise(resolve => output.toBlob(resolve, 'image/png'));
     if (!blob) throw new Error('Could not prepare the scanned image.');
     await onInsert(blob);
