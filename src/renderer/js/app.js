@@ -8,7 +8,7 @@ import { t, setLanguage, getLanguage } from './i18n.js';
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('../../../node_modules/pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).href;
 const $ = id => document.getElementById(id);
-const state = { sourceBytes:null, pdf:null, pages:[], current:0, zoom:1, name:'', dark:localStorage.getItem('orvex-theme')==='dark', renderToken:0, viewport:null, pixelRatio:1, drawing:false, activeStroke:null };
+const state = { sourceBytes:null, pdf:null, pages:[], current:0, zoom:1, name:'', dark:localStorage.getItem('orvex-theme')==='dark', renderToken:0, viewport:null, pixelRatio:1, drawing:false, activeStroke:null, dirty:false };
 let recoveryTimer=null;
 const controls = ['saveButton','zoomOut','zoomIn','fitButton','rotateButton','addPageButton','deletePageButton','searchInput','searchButton','duplicatePageButton','moveUpButton','moveDownButton','addTextButton','addMarkButton','highlightButton','ellipseButton','penButton','imageButton','signatureButton','watermarkButton','mergeButton','extractButton','optimizeButton','enhanceButton','metadataButton','formsButton'];
 const canvas = $('pdfCanvas');
@@ -16,20 +16,20 @@ const ctx = canvas.getContext('2d', { alpha:false });
 
 function notify(message){ const toast=$('toast'); toast.textContent=message; toast.classList.add('show'); clearTimeout(notify.timer); notify.timer=setTimeout(()=>toast.classList.remove('show'),3000); }
 function setStatus(message){ $('statusMessage').textContent=message; }
-function scheduleRecovery(){if(!state.sourceBytes)return;clearTimeout(recoveryTimer);recoveryTimer=setTimeout(async()=>{try{const bytes=await buildPdfBytes();await window.orvex.saveRecovery({name:state.name,bytes});setStatus(t('recoverySaved'));}catch(error){console.warn('Local recovery was not saved:',error);}},1200);}
+function scheduleRecovery(){if(!state.sourceBytes)return;state.dirty=true;clearTimeout(recoveryTimer);recoveryTimer=setTimeout(async()=>{try{const bytes=await buildPdfBytes();await window.orvex.saveRecovery({name:state.name,bytes});setStatus(t('recoverySaved'));}catch(error){console.warn('Local recovery was not saved:',error);}},1200);}
 function enableDocumentControls(enabled){ controls.forEach(id=>{const el=$(id);if(el)el.disabled=!enabled;}); }
 function updateTitle(){ $('documentTitle').textContent=state.name || 'Your document workspace'; $('pageCount').textContent=state.pages.length; $('pageIndicator').textContent=state.pages.length? `${t('page')} ${state.current+1} ${t('of')} ${state.pages.length}`:'—'; }
 function setTheme(){ document.body.classList.toggle('dark',state.dark); localStorage.setItem('orvex-theme',state.dark?'dark':'light'); }
 function currentPage(){ return state.pages[state.current]; }
 function hexColor(hex){const n=parseInt(hex.replace('#',''),16);return rgb(((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255);}
-async function makeTextImage(text,size,color){
+async function makeTextImage(text,size,color,fontFamily='Arial'){
   const scale=3,canvas=document.createElement('canvas'),measure=canvas.getContext('2d');
-  measure.font=String(size*scale)+'px Arial';
+  measure.font=String(size*scale)+'px '+fontFamily;
   const lines=String(text).split(String.fromCharCode(10));
   const width=Math.min(2400,Math.max(80,Math.ceil(Math.max(...lines.map(line=>measure.measureText(line).width))+24)));
   const height=Math.max(60,Math.ceil(lines.length*size*scale*1.45+18));
   canvas.width=width;canvas.height=height;
-  const ctx=canvas.getContext('2d');ctx.font=String(size*scale)+'px Arial';ctx.fillStyle=color||'#222222';ctx.textBaseline='top';
+  const ctx=canvas.getContext('2d');ctx.font=String(size*scale)+'px '+fontFamily;ctx.fillStyle=color||'#222222';ctx.textBaseline='top';
   const rtl=[...String(text)].some(ch=>{const cp=ch.codePointAt(0);return cp>=0x0590&&cp<=0x08FF;});
   ctx.direction=rtl?'rtl':'ltr';ctx.textAlign=rtl?'right':'left';
   lines.forEach((line,i)=>ctx.fillText(line,rtl?width-12:12,9+i*size*scale*1.45));
@@ -51,7 +51,7 @@ async function openPdf(){
 async function loadBytes(bytes,name=state.name){
   const loading=pdfjs.getDocument({data:bytes.slice()});
   const pdf=await loading.promise;
-  state.sourceBytes=bytes;state.pdf=pdf;state.name=name;state.pages=Array.from({length:pdf.numPages},(_,i)=>({sourceIndex:i,rotation:0,blank:false,annotations:[],images:[]}));state.current=0;state.zoom=1;
+  state.sourceBytes=bytes;state.pdf=pdf;state.name=name;state.dirty=false;$('homeScreen').hidden=true;$('workspace').hidden=false;$('homeButton').hidden=false;$('openButton').hidden=false;state.pages=Array.from({length:pdf.numPages},(_,i)=>({sourceIndex:i,rotation:0,blank:false,annotations:[],images:[]}));state.current=0;state.zoom=1;
   $('welcome').hidden=true;$('pdfStage').hidden=false;enableDocumentControls(true);$('zoomValue').textContent='100%';updateTitle();await renderCurrent();await renderThumbnails();
 }
 async function renderCurrent(){
@@ -73,7 +73,7 @@ async function drawPageAnnotations(item,viewport,ratio=1,scale=1){
   const point=(x,y)=>viewport?viewport.convertToViewportPoint(x,y):[x*(canvas.clientWidth/612),canvas.clientHeight-y*(canvas.clientHeight/792)];
   for(const note of item.annotations||[]){
     const [x,y]=point(note.x,note.y);
-    if(note.type==='text'){ctx.fillStyle=note.color||'#222';ctx.font=`${(note.size||16)*scale}px Arial`;ctx.fillText(note.text,x,y);}
+    if(note.type==='text'){ctx.save();ctx.globalAlpha=note.opacity??1;ctx.fillStyle=note.color||'#222';ctx.font=`${(note.size||16)*scale}px ${note.font||'Arial'}`;ctx.fillText(note.text,x,y);ctx.restore();}
     if(note.type==='stroke'){ctx.strokeStyle=note.color||'#222';ctx.lineWidth=(note.thickness||2)*scale;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();(note.points||[]).forEach((p,i)=>{const [px,py]=point(p.x,p.y);if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);});ctx.stroke();}
     if(note.type==='shape'){
       const [x2,y2]=point(note.x+note.width,note.y+note.height);const left=Math.min(x,x2),top=Math.min(y,y2),w=Math.abs(x2-x),h=Math.abs(y2-y);
@@ -109,7 +109,7 @@ async function buildPdfBytes(){
     if(item.blank)page=output.addPage([612,792]);
     else{[page]=await output.copyPages(source,[item.sourceIndex]);output.addPage(page);if(item.rotation)page.setRotation(degrees((page.getRotation().angle+item.rotation)%360));}
     for(const note of item.annotations||[]){
-      if(note.type==='text'){const rendered=await makeTextImage(note.text,note.size,note.color);const image=await output.embedPng(rendered.bytes);page.drawImage(image,{x:note.x,y:note.y,width:rendered.width,height:rendered.height});}
+      if(note.type==='text'){const rendered=await makeTextImage(note.text,note.size,note.color,note.font||'Arial');const image=await output.embedPng(rendered.bytes);page.drawImage(image,{x:note.x,y:note.y,width:rendered.width,height:rendered.height,opacity:note.opacity??1});}
       if(note.type==='stroke'){const color=hexColor(note.color);for(let i=1;i<(note.points||[]).length;i++){page.drawLine({start:note.points[i-1],end:note.points[i],color,thickness:note.thickness||2});}}
       if(note.type==='shape'){
         const color=hexColor(note.color),o=note.opacity??.35;
@@ -125,7 +125,7 @@ async function buildPdfBytes(){
 }
 async function exportPdf(name=state.name){
   if(!state.sourceBytes)return null;
-  try{setStatus('Preparing export…');const bytes=await buildPdfBytes();const result=await window.orvex.savePdf({name,bytes});if(!result.canceled){setStatus(t('exported'));notify(t('exported'));await window.orvex.clearRecovery();}else setStatus(t('ready'));return result;}
+  try{setStatus('Preparing export…');const bytes=await buildPdfBytes();const result=await window.orvex.savePdf({name,bytes});if(!result.canceled){state.dirty=false;setStatus(t('exported'));notify(t('exported'));await window.orvex.clearRecovery();}else setStatus(t('ready'));return result;}
   catch(error){console.error(error);setStatus(t('ready'));notify(error.message||'Export failed.');return null;}
 }
 async function applyBytes(bytes,name=state.name){await loadBytes(bytes,name);scheduleRecovery();notify(t('edited'));}
@@ -157,8 +157,7 @@ async function addText(){const text=askText('Text to add to this page:');if(!tex
 async function addMark(){const text=askText('Enter mark / grade:');if(!text)return;currentPage().annotations.push({type:'text',text,x:70,y:70,size:26,color:'#c0392b'});await renderCurrent();scheduleRecovery();notify('Mark added. Export to apply it.');}
 async function addShape(shape){const p=currentPage();p.annotations.push({type:'shape',shape,x:60,y:60,width:150,height:38,color:shape==='highlight'?'#ffe45c':'#2563eb',opacity:shape==='highlight'?.35:.9,thickness:2});await renderCurrent();scheduleRecovery();notify('Annotation added. Export to apply it.');}
 async function addImage(){const file=$('imageInput').files[0];if(!file)return;if(!['image/png','image/jpeg'].includes(file.type)){notify('Choose a PNG or JPEG image.');return;}if(file.size>20*1024*1024){notify('Image must be smaller than 20 MB.');return;}const bytes=new Uint8Array(await file.arrayBuffer());const p=currentPage();const img=await createImageBitmap(file);const width=Math.min(180,img.width);p.images.push({bytes,type:file.type,x:50,y:50,width});img.close();$('imageInput').value='';await renderCurrent();scheduleRecovery();notify('Image queued. Export to embed it.');}
-async function addSignature(){const text=askText('Type your signature name:');if(!text)return;currentPage().annotations.push({type:'text',text,x:70,y:90,size:22,color:'#173a63'});await renderCurrent();scheduleRecovery();notify('Signature text added. Export to apply it.');}
-async function addWatermark(){const text=askText('Watermark text:','CONFIDENTIAL');if(!text)return;for(const p of state.pages)p.annotations.push({type:'text',text,x:90,y:360,size:42,color:'#888888'});await renderCurrent();scheduleRecovery();notify('Watermark added to every page. Export to apply it.');}
+function openDesignDialog(kind){\n  if(!state.sourceBytes)return;\n  const watermark=kind==='watermark';\n  $('designTitle').textContent=watermark?t('customWatermark'):t('customSignature');\n  $('designEyebrow').textContent=watermark?'WATERMARK STUDIO':'SIGNATURE STUDIO';\n  $('designText').value=watermark?'CONFIDENTIAL':'';\n  $('designColor').value=watermark?'#7b8490':'#263d5b';\n  $('designSize').value=watermark?'42':'30';\n  $('designFont').value=watermark?'Arial':'Segoe Script';\n  $('designOpacity').value=watermark?'32':'100';\n  $('designX').value=watermark?'90':'70';$('designY').value=watermark?'360':'90';\n  $('designForm').dataset.kind=kind;$('designDialog').showModal();\n}\n$('designForm').addEventListener('submit',async event=>{\n  event.preventDefault();if(event.submitter?.value!=='apply'){$('designDialog').close();return;}\n  const kind=$('designForm').dataset.kind,text=$('designText').value.trim();if(!text)return;\n  const note={type:'text',text,x:Number($('designX').value)||0,y:Number($('designY').value)||0,size:clamp(Number($('designSize').value)||28,8,120),color:$('designColor').value,font:$('designFont').value,opacity:clamp(Number($('designOpacity').value)/100,.1,1)};\n  if(kind==='watermark'){for(const page of state.pages)page.annotations.push({...note});}\n  else currentPage().annotations.push(note);\n  $('designDialog').close();await renderCurrent();scheduleRecovery();notify(kind==='watermark'?t('watermarkApplied'):t('signatureApplied'));\n});\nasync function addSignature(){openDesignDialog('signature');}\nasync function addWatermark(){openDesignDialog('watermark');}
 
 async function mergePdfs(){
   const files=$('mergeInput').files;if(!files||files.length<2){notify('Choose at least two PDF files.');return;}
@@ -187,7 +186,7 @@ async function optimize(){try{const current=await buildPdfBytes();const bytes=aw
 async function editMetadata(){const title=askText('Document title:',state.name);if(title===null)return;const author=askText('Author (leave blank to clear):','');if(author===null)return;const current=await buildPdfBytes();const bytes=await updatePdfMetadata(current,{title,author});await applyBytes(bytes);notify('Document metadata updated.');}
 async function forms(){try{const changed=state.pages.length!==state.pdf.numPages||state.pages.some((p,i)=>p.blank||p.sourceIndex!==i||p.rotation||(p.annotations?.length)||(p.images?.length));if(changed){notify('Export page edits before filling form fields.');return;}const fields=await listPdfFormFields(state.sourceBytes);if(!fields.length){notify('No interactive form fields were found in this PDF.');return;}const summary=fields.map(f=>f.name+' ('+f.type+')').join('\n');const raw=askText('Form fields found:\n'+summary+'\n\nEnter values as JSON (example: {"name":"Ali"}):','{}');if(raw===null)return;const values=JSON.parse(raw);const bytes=await fillPdfForm(state.sourceBytes,values);await applyBytes(bytes);notify('Form fields filled. Export to save.');}catch(e){notify(e.message||'Could not fill form fields.');}}
 
-$('openButton').addEventListener('click',openPdf);$('welcomeOpen').addEventListener('click',openPdf);$('saveButton').addEventListener('click',()=>exportPdf());
+$('openButton').addEventListener('click',openPdf);$('welcomeOpen').addEventListener('click',openPdf);\n$('homeOpen').addEventListener('click',openPdf);$('homeOpenCard').addEventListener('click',openPdf);$('homeMerge').addEventListener('click',()=>$('mergeInput').click());$('homeMergeCard').addEventListener('click',()=>$('mergeInput').click());$('homeExtractCard').addEventListener('click',async()=>{await openPdf();});$('homeScanCard').addEventListener('click',async()=>{await openPdf();notify(t('scanHint'));});\nasync function returnHome(){\n  if(state.dirty){\n    if(window.confirm(t('saveBeforeHome'))){const result=await exportPdf();if(!result||result.canceled)return;}\n    else if(!window.confirm(t('discardBeforeHome')))return;\n    else await window.orvex.clearRecovery().catch(()=>{});\n  }\n  state.sourceBytes=null;state.pdf=null;state.pages=[];state.current=0;state.name='';state.dirty=false;clearTimeout(recoveryTimer);enableDocumentControls(false);\n  $('workspace').hidden=true;$('homeScreen').hidden=false;$('homeButton').hidden=true;$('openButton').hidden=true;$('saveButton').disabled=true;$('documentTitle').textContent='ORVEX · PDF Studio';$('pageCount').textContent='0';$('pageIndicator').textContent='—';setStatus(t('ready'));\n}\n$('homeButton').addEventListener('click',returnHome);\n$('saveButton').addEventListener('click',()=>exportPdf());
 $('rotateButton').addEventListener('click',rotatePage);$('addPageButton').addEventListener('click',addPage);$('deletePageButton').addEventListener('click',deletePage);$('duplicatePageButton').addEventListener('click',duplicatePage);
 $('moveUpButton').addEventListener('click',()=>movePage(-1));$('moveDownButton').addEventListener('click',()=>movePage(1));
 $('zoomIn').addEventListener('click',()=>zoom(.1));$('zoomOut').addEventListener('click',()=>zoom(-.1));$('fitButton').addEventListener('click',fit);
@@ -197,7 +196,7 @@ $('mergeButton').addEventListener('click',()=>$('mergeInput').click());$('mergeI
 $('themeButton').addEventListener('click',()=>{state.dark=!state.dark;setTheme();});
 $('languageButton').addEventListener('click',()=>{const lang=setLanguage(getLanguage()==='en'?'ar':'en');$('languageButton').textContent=lang==='en'?'عربي':'English';updateTitle();renderThumbnails();});
 window.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='o'){e.preventDefault();openPdf();}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();exportPdf();}});
-setTheme();setLanguage(getLanguage());
+setTheme();setLanguage(getLanguage());$('workspace').hidden=true;$('homeScreen').hidden=false;$('homeButton').hidden=true;$('openButton').hidden=true;$('documentTitle').textContent='ORVEX · PDF Studio';
 window.orvex.loadRecovery().then(async recovery=>{
   if(!recovery)return;
   const when=recovery.savedAt?new Date(recovery.savedAt).toLocaleString():'recently';
