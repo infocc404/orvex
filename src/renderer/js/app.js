@@ -157,7 +157,36 @@ async function addText(){const text=askText('Text to add to this page:');if(!tex
 async function addMark(){const text=askText('Enter mark / grade:');if(!text)return;currentPage().annotations.push({type:'text',text,x:70,y:70,size:26,color:'#c0392b'});await renderCurrent();scheduleRecovery();notify('Mark added. Export to apply it.');}
 async function addShape(shape){const p=currentPage();p.annotations.push({type:'shape',shape,x:60,y:60,width:150,height:38,color:shape==='highlight'?'#ffe45c':'#2563eb',opacity:shape==='highlight'?.35:.9,thickness:2});await renderCurrent();scheduleRecovery();notify('Annotation added. Export to apply it.');}
 async function addImage(){const file=$('imageInput').files[0];if(!file)return;if(!['image/png','image/jpeg'].includes(file.type)){notify('Choose a PNG or JPEG image.');return;}if(file.size>20*1024*1024){notify('Image must be smaller than 20 MB.');return;}const bytes=new Uint8Array(await file.arrayBuffer());const p=currentPage();const img=await createImageBitmap(file);const width=Math.min(180,img.width);p.images.push({bytes,type:file.type,x:50,y:50,width});img.close();$('imageInput').value='';await renderCurrent();scheduleRecovery();notify('Image queued. Export to embed it.');}
-function openDesignDialog(kind){\n  if(!state.sourceBytes)return;\n  const watermark=kind==='watermark';\n  $('designTitle').textContent=watermark?t('customWatermark'):t('customSignature');\n  $('designEyebrow').textContent=watermark?'WATERMARK STUDIO':'SIGNATURE STUDIO';\n  $('designText').value=watermark?'CONFIDENTIAL':'';\n  $('designColor').value=watermark?'#7b8490':'#263d5b';\n  $('designSize').value=watermark?'42':'30';\n  $('designFont').value=watermark?'Arial':'Segoe Script';\n  $('designOpacity').value=watermark?'32':'100';\n  $('designX').value=watermark?'90':'70';$('designY').value=watermark?'360':'90';\n  $('designForm').dataset.kind=kind;$('designDialog').showModal();\n}\n$('designForm').addEventListener('submit',async event=>{\n  event.preventDefault();if(event.submitter?.value!=='apply'){$('designDialog').close();return;}\n  const kind=$('designForm').dataset.kind,text=$('designText').value.trim();if(!text)return;\n  const note={type:'text',text,x:Number($('designX').value)||0,y:Number($('designY').value)||0,size:clamp(Number($('designSize').value)||28,8,120),color:$('designColor').value,font:$('designFont').value,opacity:clamp(Number($('designOpacity').value)/100,.1,1)};\n  if(kind==='watermark'){for(const page of state.pages)page.annotations.push({...note});}\n  else currentPage().annotations.push(note);\n  $('designDialog').close();await renderCurrent();scheduleRecovery();notify(kind==='watermark'?t('watermarkApplied'):t('signatureApplied'));\n});\nasync function addSignature(){openDesignDialog('signature');}\nasync function addWatermark(){openDesignDialog('watermark');}
+function openDesignDialog(kind){
+  if(!state.sourceBytes)return;
+  const watermark=kind==='watermark';
+  $('designTitle').textContent=watermark?t('customWatermark'):t('customSignature');
+  $('designEyebrow').textContent=watermark?'WATERMARK STUDIO':'SIGNATURE STUDIO';
+  $('designText').value=watermark?'CONFIDENTIAL':'';
+  $('designColor').value=watermark?'#7b8490':'#263d5b';
+  $('designSize').value=watermark?'42':'30';
+  $('designFont').value=watermark?'Arial':'Segoe Script';
+  $('designOpacity').value=watermark?'32':'100';
+  $('designX').value=watermark?'90':'70';
+  $('designY').value=watermark?'360':'90';
+  $('designForm').dataset.kind=kind;
+  $('designDialog').showModal();
+}
+$('designForm').addEventListener('submit',async event=>{
+  event.preventDefault();
+  if(event.submitter?.value!=='apply'){$('designDialog').close();return;}
+  const kind=$('designForm').dataset.kind,text=$('designText').value.trim();
+  if(!text)return;
+  const note={type:'text',text,x:Number($('designX').value)||0,y:Number($('designY').value)||0,size:clamp(Number($('designSize').value)||28,8,120),color:$('designColor').value,font:$('designFont').value,opacity:clamp(Number($('designOpacity').value)/100,.1,1)};
+  if(kind==='watermark'){for(const page of state.pages)page.annotations.push({...note});}
+  else currentPage().annotations.push(note);
+  $('designDialog').close();
+  await renderCurrent();
+  scheduleRecovery();
+  notify(kind==='watermark'?t('watermarkApplied'):t('signatureApplied'));
+});
+async function addSignature(){openDesignDialog('signature');}
+async function addWatermark(){openDesignDialog('watermark');}
 
 async function mergePdfs(){
   const files=$('mergeInput').files;if(!files||files.length<2){notify('Choose at least two PDF files.');return;}
