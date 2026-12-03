@@ -162,6 +162,9 @@ async function insertScannedImage(blob){
     const starter=await PDFDocument.create();
     starter.addPage([612,792]);
     await loadBytes(new Uint8Array(await starter.save()),'scanned-document.pdf');
+    state.pages[0]={sourceIndex:-1,rotation:0,blank:true,annotations:[],images:[]};
+    state.current=0;
+    await renderCurrent();await renderThumbnails();
   }
   const bytes=new Uint8Array(await blob.arrayBuffer());
   const bitmap=await createImageBitmap(blob);
