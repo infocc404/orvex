@@ -60,6 +60,35 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Resolve release tag
+        id: version
+        shell: pwsh
+        run: |
+          $refName = "${{ github.ref_name }}"
+          if ($refName -match '^release/(v\d+\.\d+\.\d+)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: ORVEX ${{ steps.version.outputs.tag }}
+          generate_release_notes: true
+          files: |
+            release/ORVEX-Electron-*-setup.exe
+            release/ORVEX-Electron-*-portable.exe
+) { $tag = $Matches[1] }
+          elseif ($refName -match '^v\d+\.\d+\.\d+
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/heads/release/') && format('v{0}', github.ref_name) || github.ref_name }}
+          target_commitish: ${{ github.sha }}
+          name: ORVEX ${{ startsWith(github.ref, 'refs/heads/release/') && format('v{0}', github.ref_name) || github.ref_name }}
+          generate_release_notes: true
+          files: |
+            release/ORVEX-Electron-*-setup.exe
+            release/ORVEX-Electron-*-portable.exe
+) { $tag = $refName }
+          else { throw "Release ref must be v1.2.3 or release/v1.2.3" }
+          "tag=$tag" >> $env:GITHUB_OUTPUT
       - name: Install locked dependencies
         run: npm ci
       - name: Build Electron Windows installer and portable app
