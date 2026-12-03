@@ -1,16 +1,26 @@
 name: ORVEX Electron CI
 on:
   push:
-    branches: [main, 'feature/**', 'fix/**', 'redesign/**', 'release/**']
-    tags: ['v*']
+    branches:
+      - main
+      - 'feature/**'
+      - 'fix/**'
+      - 'redesign/**'
+      - 'release/**'
+    tags:
+      - 'v*'
   pull_request:
-    branches: [main]
+    branches:
+      - main
   workflow_dispatch:
+
 concurrency:
   group: orvex-electron-${{ github.ref }}
   cancel-in-progress: true
+
 permissions:
   contents: write
+
 jobs:
   quality:
     runs-on: ubuntu-latest
@@ -29,6 +39,7 @@ jobs:
         run: npm audit --omit=dev --audit-level=high
       - name: Run unit and syntax checks
         run: npm run check
+
   windows-electron-build:
     needs: quality
     if: github.event_name != 'pull_request'
@@ -49,6 +60,7 @@ jobs:
           name: ORVEX-Electron-Windows
           path: release/*
           if-no-files-found: error
+
   publish-electron-release:
     needs: quality
     if: startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/heads/release/')
@@ -65,29 +77,8 @@ jobs:
         shell: pwsh
         run: |
           $refName = "${{ github.ref_name }}"
-          if ($refName -match '^release/(v\d+\.\d+\.\d+)
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ steps.version.outputs.tag }}
-          target_commitish: ${{ github.sha }}
-          name: ORVEX ${{ steps.version.outputs.tag }}
-          generate_release_notes: true
-          files: |
-            release/ORVEX-Electron-*-setup.exe
-            release/ORVEX-Electron-*-portable.exe
-) { $tag = $Matches[1] }
-          elseif ($refName -match '^v\d+\.\d+\.\d+
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ startsWith(github.ref, 'refs/heads/release/') && format('v{0}', github.ref_name) || github.ref_name }}
-          target_commitish: ${{ github.sha }}
-          name: ORVEX ${{ startsWith(github.ref, 'refs/heads/release/') && format('v{0}', github.ref_name) || github.ref_name }}
-          generate_release_notes: true
-          files: |
-            release/ORVEX-Electron-*-setup.exe
-            release/ORVEX-Electron-*-portable.exe
-) { $tag = $refName }
-          else { throw "Release ref must be v1.2.3 or release/v1.2.3" }
+          $tag = $refName -replace '^release/', ''
+          if ($tag -notmatch '^v\d+\.\d+\.\d+$') { throw "Release ref must be v1.2.3 or release/v1.2.3" }
           "tag=$tag" >> $env:GITHUB_OUTPUT
       - name: Install locked dependencies
         run: npm ci
@@ -96,9 +87,9 @@ jobs:
       - name: Publish Electron installers to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ startsWith(github.ref, 'refs/heads/release/') && format('v{0}', github.ref_name) || github.ref_name }}
+          tag_name: ${{ steps.version.outputs.tag }}
           target_commitish: ${{ github.sha }}
-          name: ORVEX ${{ startsWith(github.ref, 'refs/heads/release/') && format('v{0}', github.ref_name) || github.ref_name }}
+          name: ORVEX ${{ steps.version.outputs.tag }}
           generate_release_notes: true
           files: |
             release/ORVEX-Electron-*-setup.exe
