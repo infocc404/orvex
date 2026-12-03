@@ -1,6 +1,6 @@
 {
   "name": "orvex",
-  "version": "0.1.0",
+  "version": "0.2.1",
   "private": true,
   "description": "ORVEX — offline-first PDF workspace",
   "main": "src/main/index.js",
@@ -50,7 +50,8 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "ORVEX"
+      "shortcutName": "ORVEX",
+      "artifactName": "ORVEX-Electron-${version}-${arch}-setup.${ext}"
     },
     "mac": {
       "target": [
@@ -64,6 +65,9 @@
         "deb"
       ],
       "category": "Office"
+    },
+    "portable": {
+      "artifactName": "ORVEX-Electron-${version}-${arch}-portable.${ext}"
     }
   }
 }
