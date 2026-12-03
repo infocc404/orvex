@@ -27,7 +27,9 @@
     "appId": "com.orvex.pdfstudio",
     "productName": "ORVEX",
     "asar": true,
-    "directories": { "output": "release" },
+    "directories": {
+      "output": "release"
+    },
     "files": [
       "src/**/*",
       "node_modules/pdf-lib/**/*",
@@ -36,8 +38,12 @@
       "package.json"
     ],
     "win": {
-      "target": ["nsis", "portable"],
-      "artifactName": "ORVEX-${version}-${arch}.${ext}"
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "artifactName": "ORVEX-${version}-${arch}.${ext}",
+      "icon": "src/renderer/assets/orvex-logo.svg"
     },
     "nsis": {
       "oneClick": false,
@@ -46,7 +52,18 @@
       "createStartMenuShortcut": true,
       "shortcutName": "ORVEX"
     },
-    "mac": { "target": ["dmg", "zip"] },
-    "linux": { "target": ["AppImage", "deb"], "category": "Office" }
+    "mac": {
+      "target": [
+        "dmg",
+        "zip"
+      ]
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Office"
+    }
   }
 }
