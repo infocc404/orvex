@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { fitImageSize, normalizeCropRect } from '../src/renderer/js/scanner-editor.js';
 
 test('scanner keeps image proportions within the PDF page working area', () => {
