@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, shell, session } from 'electron';
 import path from 'node:path';
 import fs from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -134,6 +134,14 @@ function registerIpc() {
 
 app.whenReady().then(() => {
   app.setAppUserModelId('com.orvex.pdfstudio');
+  session.defaultSession.setPermissionRequestHandler((webContents, permission, callback) => {
+    const trusted = webContents.getURL().startsWith('file://') && webContents.getURL().includes('/src/renderer/index.html');
+    callback(trusted && permission === 'media');
+  });
+  session.defaultSession.setPermissionCheckHandler((webContents, permission) => {
+    const trusted = webContents?.getURL?.().startsWith('file://') && webContents.getURL().includes('/src/renderer/index.html');
+    return Boolean(trusted && permission === 'media');
+  });
   registerIpc();
   createWindow();
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
