@@ -9,3 +9,14 @@ test('every visible button has a click handler', async () => {
   const missing = ids.filter(id => !app.includes("$('" + id + "').addEventListener"));
   assert.deepEqual(missing, [], 'Buttons without click handlers: ' + missing.join(', '));
 });
+
+
+test('all drawing tools are included in document-control enablement', async () => {
+  const app = await readFile(new URL('../src/renderer/js/app.js', import.meta.url), 'utf8');
+  const match = app.match(/const controls = \[([^\]]+)\]/);
+  assert.ok(match, 'Document controls list must exist');
+  const controls = [...match[1].matchAll(/'([^']+)'/g)].map(item => item[1]);
+  for (const id of ['rectangleButton', 'ellipseButton', 'lineButton', 'penButton']) {
+    assert.ok(controls.includes(id), id + ' must be enabled when a PDF is open');
+  }
+});
