@@ -1,7 +1,6 @@
-import { defineConfig } from 'vite';
 import { resolve } from 'node:path';
 
-export default defineConfig({
+export default {
   root: resolve(process.cwd(), 'src/renderer'),
   base: './',
   build: {
@@ -12,4 +11,4 @@ export default defineConfig({
       input: resolve(process.cwd(), 'src/renderer/index.html')
     }
   }
-});
+};
