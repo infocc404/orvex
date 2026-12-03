@@ -43,3 +43,9 @@ body.dark .home-screen{background:radial-gradient(ellipse at 50% 0%,#31445666,tr
 .update-notice-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.update-notice-actions .button{height:34px;white-space:nowrap}
 body.dark .update-notice{background:linear-gradient(110deg,#263746,#202a34);border-color:#40576a}.dark .update-notice-copy strong{color:#e0edf7}.dark .update-notice-copy span{color:#aebdca}.dark .update-notice-icon{background:#344b5e;color:#c6e1f6}
 @media(max-width:650px){.update-notice{margin:9px 10px 0;flex-wrap:wrap}.update-notice-actions{width:100%;justify-content:flex-end}.update-notice-actions .button{flex:1}}
+
+/* ORVEX 3D identity */
+.brand-mark-image{width:42px;height:42px;display:block;object-fit:contain;border-radius:12px;filter:drop-shadow(0 3px 10px #087cff40)}
+.brand{gap:12px;letter-spacing:.16em;font-weight:750}
+.home-orbit img{width:74px;height:74px;object-fit:contain;border-radius:22px;filter:drop-shadow(0 8px 20px #087cff45)}
+.orbit-core-image{width:76px;height:76px;object-fit:contain;border-radius:22px;filter:drop-shadow(0 4px 18px #087cff45)}
