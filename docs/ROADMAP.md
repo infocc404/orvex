@@ -18,7 +18,13 @@
 
 ## Phase 2 — offline document tools
 
-- [ ] OCR and handwriting recognition using locally bundled language models (Arabic and English).
+- [ ] OCR workspace and image/PDF import flow.
+- [ ] Printed Arabic/English OCR with optional local language packs.
+- [ ] Optional Arabic/English handwriting model manager (separate download; never part of the base installer).
+- [ ] Confidence-aware red placeholders, inline word correction and review-before-export.
+- [ ] Searchable PDF export with the original page image preserved.
+- [ ] End-to-end OCR validation on real Arabic/English printed and handwritten samples.
+- [x] Documented OCR engine separation, privacy, licensing and packaging strategy in `docs/OCR-ARCHITECTURE.md`.
 - [x] Brightness/contrast enhancement for selected scanned pages with an explicit rasterization warning.
 - [ ] Advanced scan cleanup (denoise, deskew and perspective correction).
 - [ ] Split into multiple files, batch conversion and image export.
