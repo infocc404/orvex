@@ -68,6 +68,13 @@ test('interactive text fields can be discovered and filled', async () => {
   const reopened = await PDFDocument.load(filled);
   assert.equal(reopened.getForm().getTextField('student.name').getText(), 'Ada Lovelace');
 });
+test('scan enhancement can replace one page with a raster image', async () => {
+  const png = Uint8Array.from(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jXioAAAAASUVORK5CYII=', 'base64'));
+  const result = await replacePdfPageWithImage(await sample(2), 1, png, 'image/png');
+  const doc = await PDFDocument.load(result);
+  assert.equal(doc.getPageCount(), 2);
+  assert.equal(doc.getPage(1).getWidth(), 300);
+});
 test('invalid pages and invalid drawing requests are rejected', async () => {
   const bytes = await sample(1);
   await assert.rejects(() => extractPdfPages(bytes, []), /Select one or more/);
