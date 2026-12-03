@@ -7,6 +7,7 @@ if (window.__TAURI__?.core?.invoke) {
     getAppInfo: () => invoke('app_info'),
     saveRecovery: payload => invoke('save_recovery', { payload }),
     loadRecovery: () => invoke('load_recovery'),
-    clearRecovery: () => invoke('clear_recovery')
+    clearRecovery: () => invoke('clear_recovery'),
+    openUpdateUrl: url => invoke('open_update_url', { url })
   });
 }
