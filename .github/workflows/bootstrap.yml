@@ -63,28 +63,8 @@ jobs:
         run: cargo install tauri-cli --version "^2.0" --locked
       - name: Install frontend dependencies
         run: npm ci
-      - name: Generate Windows app icon
-        shell: pwsh
-        run: |
-          Add-Type -AssemblyName System.Drawing
-          New-Item -ItemType Directory -Force -Path "src-tauri/icons" | Out-Null
-          $bitmap = [System.Drawing.Bitmap]::new(256, 256)
-          $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
-          $graphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
-          $graphics.Clear([System.Drawing.Color]::FromArgb(18, 35, 68))
-          $brush = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(66, 190, 255))
-          $font = [System.Drawing.Font]::new("Arial", 112, [System.Drawing.FontStyle]::Bold, [System.Drawing.GraphicsUnit]::Pixel)
-          $graphics.DrawString("O", $font, $brush, 54, 48)
-          $stream = [System.IO.MemoryStream]::new()
-          $bitmap.Save($stream, [System.Drawing.Imaging.ImageFormat]::Png)
-          $png = $stream.ToArray()
-          $header = [byte[]](0,0,1,0,1,0,0,0,0,0,1,0,32,0)
-          $size = [BitConverter]::GetBytes([int]$png.Length)
-          $offset = [BitConverter]::GetBytes([int]22)
-          [System.IO.File]::WriteAllBytes("src-tauri/icons/icon.ico", $header + $size + $offset + $png)
-          $graphics.Dispose()
-          $bitmap.Dispose()
-          $stream.Dispose()
+      - name: Generate ORVEX desktop and mobile icons
+        run: cargo tauri icon src/renderer/assets/orvex-logo.svg
       - name: Build ORVEX with Tauri
         run: cargo tauri build
       - uses: actions/upload-artifact@v4
@@ -99,6 +79,9 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -118,28 +101,8 @@ jobs:
         run: cargo install tauri-cli --version "^2.0" --locked
       - name: Install frontend dependencies
         run: npm ci
-      - name: Generate Windows app icon
-        shell: pwsh
-        run: |
-          Add-Type -AssemblyName System.Drawing
-          New-Item -ItemType Directory -Force -Path "src-tauri/icons" | Out-Null
-          $bitmap = [System.Drawing.Bitmap]::new(256, 256)
-          $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
-          $graphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
-          $graphics.Clear([System.Drawing.Color]::FromArgb(18, 35, 68))
-          $brush = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(66, 190, 255))
-          $font = [System.Drawing.Font]::new("Arial", 112, [System.Drawing.FontStyle]::Bold, [System.Drawing.GraphicsUnit]::Pixel)
-          $graphics.DrawString("O", $font, $brush, 54, 48)
-          $stream = [System.IO.MemoryStream]::new()
-          $bitmap.Save($stream, [System.Drawing.Imaging.ImageFormat]::Png)
-          $png = $stream.ToArray()
-          $header = [byte[]](0,0,1,0,1,0,0,0,0,0,1,0,32,0)
-          $size = [BitConverter]::GetBytes([int]$png.Length)
-          $offset = [BitConverter]::GetBytes([int]22)
-          [System.IO.File]::WriteAllBytes("src-tauri/icons/icon.ico", $header + $size + $offset + $png)
-          $graphics.Dispose()
-          $bitmap.Dispose()
-          $stream.Dispose()
+      - name: Generate ORVEX desktop and mobile icons
+        run: cargo tauri icon src/renderer/assets/orvex-logo.svg
       - name: Build ORVEX release installer
         run: cargo tauri build
       - name: Publish installer to GitHub Releases
