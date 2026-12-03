@@ -4,7 +4,7 @@ import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import {
   mergePdfDocuments, extractPdfPages, reorderPdfPages, rotatePdfPage,
   addTextToPdfPage, addWatermarkToPdf, addShapeToPdfPage,
-  updatePdfMetadata, optimizePdf, listPdfFormFields, fillPdfForm
+  updatePdfMetadata, optimizePdf, listPdfFormFields, fillPdfForm, replacePdfPageWithImage
 } from '../src/renderer/js/pdf-operations.js';
 
 async function sample(count = 3) {
