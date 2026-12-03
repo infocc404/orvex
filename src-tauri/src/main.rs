@@ -150,6 +150,13 @@ fn clear_recovery(app: tauri::AppHandle) -> Result<bool, String> {
 }
 
 #[tauri::command]
+fn open_update_url(url: String) -> Result<(), String> {
+    let allowed = url.starts_with("https://github.com/infocc404/orvex/releases/");
+    if !allowed { return Err("Only official ORVEX GitHub release links are allowed.".into()); }
+    open::that(url).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 fn app_info() -> AppInfo {
     AppInfo { version: env!("CARGO_PKG_VERSION").into(), platform: std::env::consts::OS.into() }
 }
@@ -157,7 +164,7 @@ fn app_info() -> AppInfo {
 fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
-            open_pdf, save_pdf, save_recovery, load_recovery, clear_recovery, app_info
+            open_pdf, save_pdf, save_recovery, load_recovery, clear_recovery, app_info, open_update_url
         ])
         .run(tauri::generate_context!())
         .expect("error while running ORVEX");
