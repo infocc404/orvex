@@ -8,7 +8,7 @@
 - Page thumbnails, page navigation, text search, zoom and fit-to-width.
 - Add blank pages, delete, duplicate, rotate and reorder pages.
 - Merge multiple PDF files and extract selected page ranges into a new PDF.
-- Add text notes, grade/mark labels, typed signatures, highlights, rectangles, lines and watermarks.
+- Add text notes, grade/mark labels, typed signatures, highlights, rectangles, ellipses, lines, freehand pen strokes and watermarks.
 - Insert PNG/JPEG images into pages.
 - Edit PDF title and author metadata.
 - Inspect and fill supported interactive PDF form fields.
