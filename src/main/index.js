@@ -21,8 +21,8 @@ function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1440,
     height: 940,
-    minWidth: 900,
-    minHeight: 640,
+    minWidth: 360,
+    minHeight: 560,
     backgroundColor: '#f4f1eb',
     show: false,
     webPreferences: {
