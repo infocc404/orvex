@@ -126,7 +126,7 @@
       <button class="button button-secondary" id="cameraStart" type="button">Start camera · تشغيل الكاميرا</button>
       <button class="button button-primary" id="cameraCapture" type="button" disabled>Capture · التقاط</button>
       <button class="button button-secondary" id="scannerChoose" type="button">Choose image · اختيار صورة</button>
-      <input id="scannerFile" type="file" accept="image/*" hidden>
+      <input id="scannerFile" type="file" accept="image/*" capture="environment" hidden>
     </div>
     <video id="scannerVideo" class="scanner-video" autoplay playsinline muted hidden></video>
     <div class="scanner-preview"><p id="scannerPreviewEmpty">Take a photo or choose an image to begin.</p><canvas id="scannerCanvas" hidden></canvas></div>
