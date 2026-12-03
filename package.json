@@ -43,7 +43,7 @@
         "portable"
       ],
       "artifactName": "ORVEX-${version}-${arch}.${ext}",
-      "icon": "src/renderer/assets/orvex-logo.svg"
+      "icon": "src-tauri/icons/icon.ico"
     },
     "nsis": {
       "oneClick": false,
