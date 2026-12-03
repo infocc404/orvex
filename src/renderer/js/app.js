@@ -1,8 +1,7 @@
 import * as pdfjs from '../../../node_modules/pdfjs-dist/build/pdf.mjs';
 import { PDFDocument, StandardFonts, rgb, degrees } from '../../../node_modules/pdf-lib/dist/pdf-lib.esm.js';
 import {
-  mergePdfDocuments, extractPdfPages, addTextToPdfPage, addWatermarkToPdf,
-  addImageToPdfPage, addShapeToPdfPage, updatePdfMetadata, listPdfFormFields,
+  mergePdfDocuments, extractPdfPages, updatePdfMetadata, listPdfFormFields,
   fillPdfForm, optimizePdf
 } from './pdf-operations.js';
 import { t, setLanguage, getLanguage } from './i18n.js';
@@ -23,6 +22,7 @@ function updateTitle(){ $('documentTitle').textContent=state.name || 'Your docum
 function setTheme(){ document.body.classList.toggle('dark',state.dark); localStorage.setItem('orvex-theme',state.dark?'dark':'light'); }
 function currentPage(){ return state.pages[state.current]; }
 function hexColor(hex){const n=parseInt(hex.replace('#',''),16);return rgb(((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255);}
+async function makeTextImage(text,size,color){const scale=3,canvas=document.createElement('canvas'),measure=canvas.getContext('2d');measure.font=`${size*scale}px Arial`;const lines=String(text).split('\\n');const width=Math.min(2400,Math.max(80,Math.ceil(Math.max(...lines.map(line=>measure.measureText(line).width))+24)));const height=Math.max(60,Math.ceil(lines.length*size*scale*1.45+18));canvas.width=width;canvas.height=height;const ctx=canvas.getContext('2d');ctx.scale(1,1);ctx.font=`${size*scale}px Arial`;ctx.fillStyle=color||'#222222';ctx.textBaseline='top';const rtl=/[\\u0590-\\u08FF]/.test(text);ctx.direction=rtl?'rtl':'ltr';ctx.textAlign=rtl?'right':'left';lines.forEach((line,i)=>ctx.fillText(line,rtl?width-12:12,9+i*size*scale*1.45));const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw new Error('Could not render text annotation.');return {bytes:new Uint8Array(await blob.arrayBuffer()),width:canvas.width/scale,height:canvas.height/scale};}
 function clamp(n,min,max){return Math.max(min,Math.min(max,n));}
 
 async function openPdf(){
@@ -94,7 +94,7 @@ async function buildPdfBytes(){
     if(item.blank)page=output.addPage([612,792]);
     else{[page]=await output.copyPages(source,[item.sourceIndex]);output.addPage(page);if(item.rotation)page.setRotation(degrees((page.getRotation().angle+item.rotation)%360));}
     for(const note of item.annotations||[]){
-      if(note.type==='text')page.drawText(note.text,{x:note.x,y:note.y,size:note.size,font,color:hexColor(note.color)});
+      if(note.type==='text'){const rendered=await makeTextImage(note.text,note.size,note.color);const image=await output.embedPng(rendered.bytes);page.drawImage(image,{x:note.x,y:note.y,width:rendered.width,height:rendered.height});}
       if(note.type==='shape'){
         const color=hexColor(note.color),o=note.opacity??.35;
         if(note.shape==='highlight')page.drawRectangle({x:note.x,y:note.y,width:note.width,height:note.height,color,opacity:o});
@@ -127,7 +127,7 @@ async function addMark(){const text=askText('Enter mark / grade:');if(!text)retu
 async function addShape(shape){const p=currentPage();p.annotations.push({type:'shape',shape,x:60,y:60,width:150,height:38,color:shape==='highlight'?'#ffe45c':'#2563eb',opacity:shape==='highlight'?.35:.9,thickness:2});await renderCurrent();scheduleRecovery();notify('Annotation added. Export to apply it.');}
 async function addImage(){const file=$('imageInput').files[0];if(!file)return;if(!['image/png','image/jpeg'].includes(file.type)){notify('Choose a PNG or JPEG image.');return;}if(file.size>20*1024*1024){notify('Image must be smaller than 20 MB.');return;}const bytes=new Uint8Array(await file.arrayBuffer());const p=currentPage();const img=await createImageBitmap(file);const width=Math.min(180,img.width);p.images.push({bytes,type:file.type,x:50,y:50,width});img.close();$('imageInput').value='';await renderCurrent();scheduleRecovery();notify('Image queued. Export to embed it.');}
 async function addSignature(){const text=askText('Type your signature name:');if(!text)return;currentPage().annotations.push({type:'text',text,x:70,y:90,size:22,color:'#173a63'});await renderCurrent();scheduleRecovery();notify('Signature text added. Export to apply it.');}
-async function addWatermark(){const text=askText('Watermark text:','CONFIDENTIAL');if(!text)return;const current=await buildPdfBytes();const bytes=await addWatermarkToPdf(current,text);await applyBytes(bytes);}
+async function addWatermark(){const text=askText('Watermark text:','CONFIDENTIAL');if(!text)return;for(const p of state.pages)p.annotations.push({type:'text',text,x:90,y:360,size:42,color:'#888888'});await renderCurrent();scheduleRecovery();notify('Watermark added to every page. Export to apply it.');}
 
 async function mergePdfs(){
   const files=$('mergeInput').files;if(!files||files.length<2){notify('Choose at least two PDF files.');return;}
