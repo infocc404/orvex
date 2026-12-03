@@ -121,7 +121,7 @@
       <div class="dialog-fields"><label><span data-i18n="fontLabel">Style</span><select id="designFont"><option value="Arial">Clean</option><option value="Georgia">Classic</option><option value="cursive">Handwritten</option><option value="Segoe Script">Signature</option></select></label><label><span data-i18n="opacityLabel">Opacity</span><input id="designOpacity" type="range" min="10" max="100" value="45"></label></div>
       <div class="dialog-fields"><label><span data-i18n="xPosition">Horizontal position</span><input id="designX" type="number" min="0" max="2000" value="80"></label><label><span data-i18n="yPosition">Vertical position</span><input id="designY" type="number" min="0" max="2000" value="360"></label></div>
       <p class="dialog-hint" data-i18n="positionHint">Adjust the position using the page coordinates. Preview your choice before exporting.</p>
-      <div class="dialog-actions"><button class="button button-secondary" value="cancel" data-i18n="cancel">Cancel</button><button class="button button-primary" id="designApply" value="apply" data-i18n="apply">Apply</button></div>
+      <div class="dialog-actions"><button class="button button-secondary" type="button" id="designPickPosition" data-i18n="chooseOnPage">Choose on page</button><button class="button button-secondary" value="cancel" data-i18n="cancel">Cancel</button><button class="button button-primary" id="designApply" value="apply" data-i18n="apply">Apply</button></div>
     </form>
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
