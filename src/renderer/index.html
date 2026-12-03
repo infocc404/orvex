@@ -21,6 +21,11 @@
         <button class="button button-secondary" id="saveButton" hidden disabled><span aria-hidden="true">↓</span> <span data-i18n="export">Export</span></button>
       </div>
     </header>
+    <section class="update-notice" id="updateNotice" hidden role="status" aria-live="polite">
+      <div class="update-notice-icon">↻</div>
+      <div class="update-notice-copy"><strong data-i18n="updateAvailable">A new ORVEX update is available</strong><span id="updateNoticeText" data-i18n="updateDescription">Install the latest version to get improvements and fixes.</span></div>
+      <div class="update-notice-actions"><button class="button button-secondary" id="updateLater" data-i18n="later">Later</button><button class="button button-primary" id="updateDownload" data-i18n="downloadUpdate">Download update</button></div>
+    </section>
 
     <main class="home-screen" id="homeScreen">
       <section class="home-hero">
