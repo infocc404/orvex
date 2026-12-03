@@ -8,9 +8,9 @@ import { t, setLanguage, getLanguage } from './i18n.js';
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('../../../node_modules/pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).href;
 const $ = id => document.getElementById(id);
-const state = { sourceBytes:null, pdf:null, pages:[], current:0, zoom:1, name:'', dark:localStorage.getItem('orvex-theme')==='dark', renderToken:0 };
+const state = { sourceBytes:null, pdf:null, pages:[], current:0, zoom:1, name:'', dark:localStorage.getItem('orvex-theme')==='dark', renderToken:0, viewport:null, pixelRatio:1, drawing:false, activeStroke:null };
 let recoveryTimer=null;
-const controls = ['saveButton','zoomOut','zoomIn','fitButton','rotateButton','addPageButton','deletePageButton','searchInput','searchButton','duplicatePageButton','moveUpButton','moveDownButton','addTextButton','addMarkButton','highlightButton','imageButton','signatureButton','watermarkButton','mergeButton','extractButton','optimizeButton','enhanceButton','metadataButton','formsButton'];
+const controls = ['saveButton','zoomOut','zoomIn','fitButton','rotateButton','addPageButton','deletePageButton','searchInput','searchButton','duplicatePageButton','moveUpButton','moveDownButton','addTextButton','addMarkButton','highlightButton','ellipseButton','penButton','imageButton','signatureButton','watermarkButton','mergeButton','extractButton','optimizeButton','enhanceButton','metadataButton','formsButton'];
 const canvas = $('pdfCanvas');
 const ctx = canvas.getContext('2d', { alpha:false });
 
@@ -60,7 +60,7 @@ async function renderCurrent(){
   if(item.blank){const width=612,height=792;canvas.width=width*state.zoom;canvas.height=height*state.zoom;canvas.style.width=`${width*state.zoom}px`;canvas.style.height=`${height*state.zoom}px`;ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);$('pageCaption').textContent=`${t('page')} ${state.current+1}`;updateTitle();return;}
   const page=await state.pdf.getPage(item.sourceIndex+1);
   const viewport=page.getViewport({scale:state.zoom,rotation:(page.rotate+item.rotation)%360});
-  const ratio=Math.min(window.devicePixelRatio||1,2);
+  const ratio=Math.min(window.devicePixelRatio||1,2);state.viewport=viewport;state.pixelRatio=ratio;
   canvas.width=Math.floor(viewport.width*ratio);canvas.height=Math.floor(viewport.height*ratio);canvas.style.width=`${viewport.width}px`;canvas.style.height=`${viewport.height}px`;
   await page.render({canvasContext:ctx,viewport,transform:ratio===1?null:[ratio,0,0,ratio,0,0],background:'#fff'}).promise;
   if(token!==state.renderToken)return;
@@ -74,6 +74,7 @@ async function drawPageAnnotations(item,viewport,ratio=1,scale=1){
   for(const note of item.annotations||[]){
     const [x,y]=point(note.x,note.y);
     if(note.type==='text'){ctx.fillStyle=note.color||'#222';ctx.font=`${(note.size||16)*scale}px Arial`;ctx.fillText(note.text,x,y);}
+    if(note.type==='stroke'){ctx.strokeStyle=note.color||'#222';ctx.lineWidth=(note.thickness||2)*scale;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();(note.points||[]).forEach((p,i)=>{const [px,py]=point(p.x,p.y);if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);});ctx.stroke();}
     if(note.type==='shape'){
       const [x2,y2]=point(note.x+note.width,note.y+note.height);const left=Math.min(x,x2),top=Math.min(y,y2),w=Math.abs(x2-x),h=Math.abs(y2-y);
       ctx.strokeStyle=note.color;ctx.fillStyle=note.color;ctx.lineWidth=(note.thickness||2)*scale;
@@ -109,6 +110,7 @@ async function buildPdfBytes(){
     else{[page]=await output.copyPages(source,[item.sourceIndex]);output.addPage(page);if(item.rotation)page.setRotation(degrees((page.getRotation().angle+item.rotation)%360));}
     for(const note of item.annotations||[]){
       if(note.type==='text'){const rendered=await makeTextImage(note.text,note.size,note.color);const image=await output.embedPng(rendered.bytes);page.drawImage(image,{x:note.x,y:note.y,width:rendered.width,height:rendered.height});}
+      if(note.type==='stroke'){const color=hexColor(note.color);for(let i=1;i<(note.points||[]).length;i++){page.drawLine({start:note.points[i-1],end:note.points[i],color,thickness:note.thickness||2});}}
       if(note.type==='shape'){
         const color=hexColor(note.color),o=note.opacity??.35;
         if(note.shape==='highlight')page.drawRectangle({x:note.x,y:note.y,width:note.width,height:note.height,color,opacity:o});
@@ -135,6 +137,21 @@ async function movePage(delta){const target=state.current+delta;if(target<0||tar
 function zoom(delta){state.zoom=clamp(state.zoom+delta,.35,3);$('zoomValue').textContent=`${Math.round(state.zoom*100)}%`;renderCurrent();}
 async function fit(){const p=currentPage();if(!p||p.blank)state.zoom=1;else{const page=await state.pdf.getPage(p.sourceIndex+1);const vp=page.getViewport({scale:1,rotation:(page.rotate+p.rotation)%360});state.zoom=clamp(($('canvasScroll').clientWidth-90)/vp.width,.35,1.8);} $('zoomValue').textContent=`${Math.round(state.zoom*100)}%`;renderCurrent();}
 async function searchText(){const query=$('searchInput').value.trim().toLocaleLowerCase();if(!query||!state.pdf)return;for(let offset=0;offset<state.pages.length;offset++){const index=(state.current+offset)%state.pages.length,item=state.pages[index];if(item.blank)continue;const page=await state.pdf.getPage(item.sourceIndex+1);const content=await page.getTextContent();if(content.items.map(x=>x.str).join(' ').toLocaleLowerCase().includes(query)){state.current=index;await renderCurrent();await renderThumbnails();return;}}notify(t('noSearch'));}
+
+function canvasPdfPoint(event){
+  const rect=canvas.getBoundingClientRect();const x=event.clientX-rect.left,y=event.clientY-rect.top;
+  if(state.viewport)return state.viewport.convertToPdfPoint(x,y);
+  return [x/state.zoom,(canvas.clientHeight-y)/state.zoom];
+}
+function drawStrokePreview(points){
+  if(points.length<2)return;ctx.save();ctx.setTransform(state.pixelRatio,0,0,state.pixelRatio,0,0);ctx.strokeStyle='#2563eb';ctx.lineWidth=2;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();
+  points.forEach((p,i)=>{const v=state.viewport?state.viewport.convertToViewportPoint(p.x,p.y):[p.x*state.zoom,canvas.clientHeight-p.y*state.zoom];if(i===0)ctx.moveTo(v[0],v[1]);else ctx.lineTo(v[0],v[1]);});ctx.stroke();ctx.restore();
+}
+canvas.addEventListener('pointerdown',event=>{if(!state.drawing||!state.pages.length)return;event.preventDefault();const [x,y]=canvasPdfPoint(event);state.activeStroke={type:'stroke',points:[{x,y}],color:'#2563eb',thickness:2};canvas.setPointerCapture(event.pointerId);});
+canvas.addEventListener('pointermove',event=>{if(!state.activeStroke)return;const [x,y]=canvasPdfPoint(event);state.activeStroke.points.push({x,y});drawStrokePreview(state.activeStroke.points);});
+function finishStroke(){if(!state.activeStroke)return;const stroke=state.activeStroke;state.activeStroke=null;if(stroke.points.length>1){currentPage().annotations.push(stroke);scheduleRecovery();}renderCurrent();}
+canvas.addEventListener('pointerup',finishStroke);canvas.addEventListener('pointercancel',finishStroke);
+
 function askText(label,initial=''){const value=window.prompt(label,initial);return value===null?null:value.trim();}
 async function addText(){const text=askText('Text to add to this page:');if(!text)return;const p=currentPage();if(p.blank){p.annotations.push({type:'text',text,x:48,y:48,size:16,color:'#222222'});}else{const page=await state.pdf.getPage(p.sourceIndex+1);const vp=page.getViewport({scale:1});p.annotations.push({type:'text',text,x:48,y:Math.max(48,vp.height-80),size:16,color:'#222222'});}await renderCurrent();scheduleRecovery();notify('Text annotation added. Export to apply it.');}
 async function addMark(){const text=askText('Enter mark / grade:');if(!text)return;currentPage().annotations.push({type:'text',text,x:70,y:70,size:26,color:'#c0392b'});await renderCurrent();scheduleRecovery();notify('Mark added. Export to apply it.');}
@@ -175,7 +192,7 @@ $('rotateButton').addEventListener('click',rotatePage);$('addPageButton').addEve
 $('moveUpButton').addEventListener('click',()=>movePage(-1));$('moveDownButton').addEventListener('click',()=>movePage(1));
 $('zoomIn').addEventListener('click',()=>zoom(.1));$('zoomOut').addEventListener('click',()=>zoom(-.1));$('fitButton').addEventListener('click',fit);
 $('searchButton').addEventListener('click',searchText);$('searchInput').addEventListener('keydown',e=>{if(e.key==='Enter')searchText();});
-$('addTextButton').addEventListener('click',addText);$('addMarkButton').addEventListener('click',addMark);$('highlightButton').addEventListener('click',()=>addShape('highlight'));$('rectangleButton').addEventListener('click',()=>addShape('rectangle'));$('lineButton').addEventListener('click',()=>addShape('line'));$('imageButton').addEventListener('click',()=>$('imageInput').click());$('imageInput').addEventListener('change',addImage);$('signatureButton').addEventListener('click',addSignature);$('watermarkButton').addEventListener('click',addWatermark);
+$('addTextButton').addEventListener('click',addText);$('addMarkButton').addEventListener('click',addMark);$('highlightButton').addEventListener('click',()=>addShape('highlight'));$('ellipseButton').addEventListener('click',()=>addShape('ellipse'));$('penButton').addEventListener('click',()=>{state.drawing=!state.drawing;canvas.style.cursor=state.drawing?'crosshair':'default';$('penButton').classList.toggle('active',state.drawing);notify(state.drawing?'Freehand pen enabled. Draw on the page.':'Freehand pen disabled.');});$('rectangleButton').addEventListener('click',()=>addShape('rectangle'));$('lineButton').addEventListener('click',()=>addShape('line'));$('imageButton').addEventListener('click',()=>$('imageInput').click());$('imageInput').addEventListener('change',addImage);$('signatureButton').addEventListener('click',addSignature);$('watermarkButton').addEventListener('click',addWatermark);
 $('mergeButton').addEventListener('click',()=>$('mergeInput').click());$('mergeInput').addEventListener('change',mergePdfs);$('extractButton').addEventListener('click',extractPages);$('enhanceButton').addEventListener('click',enhanceScan);$('optimizeButton').addEventListener('click',optimize);$('metadataButton').addEventListener('click',editMetadata);$('formsButton').addEventListener('click',forms);
 $('themeButton').addEventListener('click',()=>{state.dark=!state.dark;setTheme();});
 $('languageButton').addEventListener('click',()=>{const lang=setLanguage(getLanguage()==='en'?'ar':'en');$('languageButton').textContent=lang==='en'?'عربي':'English';updateTitle();renderThumbnails();});
