@@ -5,6 +5,7 @@ import {
   fillPdfForm, optimizePdf, replacePdfPageWithImage
 } from './pdf-operations.js';
 import { t, setLanguage, getLanguage } from './i18n.js';
+import { initScannerEditor, fitImageSize } from './scanner-editor.js';
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('../../../node_modules/pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).href;
 const $ = id => document.getElementById(id);
@@ -156,6 +157,25 @@ function askText(label,initial=''){const value=window.prompt(label,initial);retu
 async function addText(){const text=askText('Text to add to this page:');if(!text)return;const p=currentPage();if(p.blank){p.annotations.push({type:'text',text,x:48,y:48,size:16,color:'#222222'});}else{const page=await state.pdf.getPage(p.sourceIndex+1);const vp=page.getViewport({scale:1});p.annotations.push({type:'text',text,x:48,y:Math.max(48,vp.height-80),size:16,color:'#222222'});}await renderCurrent();scheduleRecovery();notify('Text annotation added. Export to apply it.');}
 async function addMark(){const text=askText('Enter mark / grade:');if(!text)return;currentPage().annotations.push({type:'text',text,x:70,y:70,size:26,color:'#c0392b'});await renderCurrent();scheduleRecovery();notify('Mark added. Export to apply it.');}
 async function addShape(shape){const p=currentPage();p.annotations.push({type:'shape',shape,x:60,y:60,width:150,height:38,color:shape==='highlight'?'#ffe45c':'#2563eb',opacity:shape==='highlight'?.35:.9,thickness:2});await renderCurrent();scheduleRecovery();notify('Annotation added. Export to apply it.');}
+async function insertScannedImage(blob){
+  if(!state.sourceBytes){
+    const starter=await PDFDocument.create();
+    starter.addPage([612,792]);
+    await loadBytes(new Uint8Array(await starter.save()),'scanned-document.pdf');
+  }
+  const bytes=new Uint8Array(await blob.arrayBuffer());
+  const bitmap=await createImageBitmap(blob);
+  const size=fitImageSize(bitmap.width,bitmap.height,540,720);
+  bitmap.close();
+  const page={sourceIndex:-1,rotation:0,blank:true,annotations:[],images:[{bytes,type:'image/png',x:(612-size.width)/2,y:(792+size.height)/2,width:size.width}]};
+  if(state.pages.length===1&&state.pages[0].blank&&!state.pages[0].images?.length&&!state.pages[0].annotations?.length)state.pages[0]=page;
+  else state.pages.splice(state.current+1,0,page);
+  state.current=state.pages.indexOf(page);
+  await renderCurrent();await renderThumbnails();scheduleRecovery();enableDocumentControls(true);
+  $('homeScreen').hidden=true;$('workspace').hidden=false;$('homeButton').hidden=false;$('openButton').hidden=false;$('saveButton').hidden=false;
+  notify('Scanned page added. Export to save your PDF.');
+}
+const scannerEditor=initScannerEditor({onInsert:insertScannedImage,onStatus:notify});
 async function addImage(){const file=$('imageInput').files[0];if(!file)return;if(!['image/png','image/jpeg'].includes(file.type)){notify('Choose a PNG or JPEG image.');return;}if(file.size>20*1024*1024){notify('Image must be smaller than 20 MB.');return;}const bytes=new Uint8Array(await file.arrayBuffer());const p=currentPage();const img=await createImageBitmap(file);const width=Math.min(180,img.width);p.images.push({bytes,type:file.type,x:50,y:50,width});img.close();$('imageInput').value='';await renderCurrent();scheduleRecovery();notify('Image queued. Export to embed it.');}
 function openDesignDialog(kind){
   if(!state.sourceBytes)return;
@@ -232,7 +252,7 @@ async function editMetadata(){const title=askText('Document title:',state.name);
 async function forms(){try{const changed=state.pages.length!==state.pdf.numPages||state.pages.some((p,i)=>p.blank||p.sourceIndex!==i||p.rotation||(p.annotations?.length)||(p.images?.length));if(changed){notify('Export page edits before filling form fields.');return;}const fields=await listPdfFormFields(state.sourceBytes);if(!fields.length){notify('No interactive form fields were found in this PDF.');return;}const summary=fields.map(f=>f.name+' ('+f.type+')').join('\n');const raw=askText('Form fields found:\n'+summary+'\n\nEnter values as JSON (example: {"name":"Ali"}):','{}');if(raw===null)return;const values=JSON.parse(raw);const bytes=await fillPdfForm(state.sourceBytes,values);await applyBytes(bytes);notify('Form fields filled. Export to save.');}catch(e){notify(e.message||'Could not fill form fields.');}}
 
 $('openButton').addEventListener('click',openPdf);$('welcomeOpen').addEventListener('click',openPdf);
-$('homeOpen').addEventListener('click',openPdf);$('homeOpenCard').addEventListener('click',openPdf);$('homeMerge').addEventListener('click',()=>$('mergeInput').click());$('homeMergeCard').addEventListener('click',()=>$('mergeInput').click());$('homeExtractCard').addEventListener('click',async()=>{await openPdf();if(state.pdf)await extractPages();});$('homeScanCard').addEventListener('click',async()=>{await openPdf();notify(t('scanHint'));});
+$('homeOpen').addEventListener('click',openPdf);$('homeOpenCard').addEventListener('click',openPdf);$('homeMerge').addEventListener('click',()=>$('mergeInput').click());$('homeMergeCard').addEventListener('click',()=>$('mergeInput').click());$('homeExtractCard').addEventListener('click',async()=>{await openPdf();if(state.pdf)await extractPages();});$('homeScanCard').addEventListener('click',()=>scannerEditor.open());$('scanButton').addEventListener('click',()=>scannerEditor.open());
 async function returnHome(){
   if(state.dirty){
     if(window.confirm(t('saveBeforeHome'))){const result=await exportPdf();if(!result||result.canceled)return;}
