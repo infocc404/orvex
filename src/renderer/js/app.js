@@ -10,7 +10,7 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL('../../../node_modules/pdfjs-dist/
 const $ = id => document.getElementById(id);
 const state = { sourceBytes:null, pdf:null, pages:[], current:0, zoom:1, name:'', dark:localStorage.getItem('orvex-theme')==='dark', renderToken:0, viewport:null, pixelRatio:1, drawing:false, activeStroke:null, dirty:false, pendingPlacement:null };
 let recoveryTimer=null;
-const controls = ['saveButton','zoomOut','zoomIn','fitButton','rotateButton','addPageButton','deletePageButton','searchInput','searchButton','duplicatePageButton','moveUpButton','moveDownButton','addTextButton','addMarkButton','highlightButton','ellipseButton','penButton','imageButton','signatureButton','watermarkButton','mergeButton','extractButton','optimizeButton','enhanceButton','metadataButton','formsButton'];
+const controls = ['saveButton','zoomOut','zoomIn','fitButton','rotateButton','addPageButton','deletePageButton','searchInput','searchButton','duplicatePageButton','moveUpButton','moveDownButton','addTextButton','addMarkButton','highlightButton','rectangleButton','ellipseButton','penButton','lineButton','imageButton','signatureButton','watermarkButton','mergeButton','extractButton','optimizeButton','enhanceButton','metadataButton','formsButton'];
 const canvas = $('pdfCanvas');
 const ctx = canvas.getContext('2d', { alpha:false });
 
