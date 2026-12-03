@@ -1,0 +1,52 @@
+{
+  "name": "orvex",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ORVEX — offline-first PDF workspace",
+  "main": "src/main/index.js",
+  "type": "module",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "test": "node --test",
+    "build": "electron-builder",
+    "build:win": "electron-builder --win nsis portable --x64",
+    "build:linux": "electron-builder --linux AppImage deb --x64",
+    "build:mac": "electron-builder --mac dmg zip",
+    "check": "node --check src/main/index.js && node --check src/preload/index.cjs && node --check src/renderer/js/app.js && node --test"
+  },
+  "dependencies": {
+    "pdf-lib": "1.17.1",
+    "pdfjs-dist": "4.10.38"
+  },
+  "devDependencies": {
+    "electron": "45.6.0",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "com.orvex.pdfstudio",
+    "productName": "ORVEX",
+    "asar": true,
+    "directories": { "output": "release" },
+    "files": [
+      "src/**/*",
+      "node_modules/pdf-lib/**/*",
+      "node_modules/pdfjs-dist/build/**/*",
+      "node_modules/@pdf-lib/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": ["nsis", "portable"],
+      "artifactName": "ORVEX-${version}-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "ORVEX"
+    },
+    "mac": { "target": ["dmg", "zip"] },
+    "linux": { "target": ["AppImage", "deb"], "category": "Office" }
+  }
+}

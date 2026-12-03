@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; worker-src 'self' blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="color-scheme" content="light dark">
+  <title>ORVEX — PDF Workspace</title>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#home" aria-label="ORVEX home"><span class="brand-mark">O</span><span>ORVEX</span></a>
+      <div class="document-title" id="documentTitle">Your document workspace</div>
+      <div class="top-actions">
+        <button class="icon-button" id="languageButton" title="Switch language" aria-label="Switch language">عربي</button>
+        <button class="icon-button" id="themeButton" title="Toggle theme" aria-label="Toggle theme">◐</button>
+        <button class="button button-primary" id="openButton"><span aria-hidden="true">＋</span> <span data-i18n="open">Open PDF</span></button>
+        <button class="button button-secondary" id="saveButton" disabled><span aria-hidden="true">↓</span> <span data-i18n="export">Export</span></button>
+      </div>
+    </header>
+
+    <main class="workspace" id="workspace">
+      <aside class="sidebar" aria-label="Document pages">
+        <div class="sidebar-heading"><span data-i18n="pages">PAGES</span><span class="count" id="pageCount">0</span></div>
+        <div class="thumbnail-list" id="thumbnailList">
+          <div class="empty-pages" data-i18n="noPages">Open a PDF to see its pages here.</div>
+        </div>
+        <div class="sidebar-footer"><span class="status-dot"></span><span data-i18n="offline">Local workspace · Offline ready</span></div>
+      </aside>
+
+      <section class="document-area">
+        <div class="toolbar" id="toolbar">
+          <div class="tool-group">
+            <button class="tool-button" id="zoomOut" title="Zoom out" disabled>−</button>
+            <span class="zoom-value" id="zoomValue">100%</span>
+            <button class="tool-button" id="zoomIn" title="Zoom in" disabled>＋</button>
+            <button class="tool-button text-tool" id="fitButton" disabled data-i18n="fit">Fit</button>
+          </div>
+          <div class="tool-group">
+            <button class="tool-button text-tool" id="rotateButton" disabled data-i18n="rotate">Rotate</button>
+            <button class="tool-button text-tool" id="addPageButton" disabled data-i18n="addPage">Add page</button>
+            <button class="tool-button text-tool danger-tool" id="deletePageButton" disabled data-i18n="deletePage">Delete page</button>
+          </div>
+          <div class="tool-group search-group">
+            <input id="searchInput" type="search" placeholder="Search in document" data-i18n-placeholder="search" disabled>
+            <button class="tool-button" id="searchButton" disabled aria-label="Search">⌕</button>
+          </div>
+        </div>
+
+        <div class="canvas-scroll" id="canvasScroll">
+          <section class="welcome" id="welcome">
+            <div class="welcome-orbit"><div class="orbit-ring"></div><div class="orbit-core">O</div><span class="orbit-dot dot-a"></span><span class="orbit-dot dot-b"></span><span class="orbit-dot dot-c"></span></div>
+            <p class="eyebrow">DOCUMENTS, REFINED.</p>
+            <h1 data-i18n="welcomeTitle">A calmer way to work with PDFs.</h1>
+            <p class="welcome-copy" data-i18n="welcomeCopy">Open, organize, review and export your documents. Your files stay on your device unless you choose otherwise.</p>
+            <button class="button button-primary button-large" id="welcomeOpen"><span>＋</span> <span data-i18n="openFirst">Open your first PDF</span></button>
+            <div class="feature-row"><span>✦ <span data-i18n="featureOne">Private by default</span></span><span>⌁ <span data-i18n="featureTwo">Works offline</span></span><span>↗ <span data-i18n="featureThree">Original pages preserved</span></span></div>
+          </section>
+          <div class="pdf-stage" id="pdfStage" hidden>
+            <div class="page-wrap" id="pageWrap"><canvas id="pdfCanvas"></canvas></div>
+            <div class="page-caption" id="pageCaption"></div>
+          </div>
+        </div>
+        <footer class="statusbar"><span id="statusMessage" role="status" aria-live="polite" data-i18n="ready">Ready</span><span id="pageIndicator">—</span></footer>
+      </section>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
