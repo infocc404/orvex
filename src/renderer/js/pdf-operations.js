@@ -157,8 +157,10 @@ export async function replacePdfPageWithImage(bytes, index, imageBytes, mimeType
   if (!image) throw new Error('Only PNG and JPEG images are supported.');
   const oldPage = doc.getPage(index);
   const { width, height } = oldPage.getSize();
+  const rotation = oldPage.getRotation();
   doc.removePage(index);
   const page = doc.insertPage(index, [width, height]);
+  page.setRotation(rotation);
   page.drawImage(image, { x: 0, y: 0, width, height });
   return new Uint8Array(await doc.save({ useObjectStreams: true }));
 }
