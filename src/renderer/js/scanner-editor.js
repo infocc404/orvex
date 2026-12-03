@@ -42,7 +42,12 @@ export function initScannerEditor({ onInsert, onStatus = () => {} }) {
 
   function close() {
     stopCamera();
-    dialog.close();
+    if (sourceBitmap) sourceBitmap.close();
+    sourceBitmap = null;
+    canvas.width = 0; canvas.height = 0; canvas.hidden = true;
+    $('scannerPreviewEmpty').hidden = false;
+    $('scannerSave').disabled = true;
+    if (dialog.open) dialog.close();
   }
 
   function renderProcessedCanvas(maxDimension = 0) {
