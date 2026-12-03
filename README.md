@@ -13,6 +13,7 @@
 - Edit PDF title and author metadata.
 - Inspect and fill supported interactive PDF form fields.
 - Optimize the PDF object structure when exporting.
+- Enhance scanned pages with local brightness/contrast controls; the selected page is explicitly rasterized and the app warns that text selection/search will be lost.
 - Local crash recovery: ORVEX saves a recovery copy in the app's private user-data folder after edits and offers to restore it on next launch.
 - Arabic/English interface, RTL layout and light/dark themes.
 
@@ -29,7 +30,7 @@ Windows CI produces an NSIS installer and a portable executable as workflow arti
 ## Not implemented yet
 
 - OCR and handwriting recognition (planned as a separate offline engine; no cloud AI is required).
-- Scan enhancement / denoise / deskew with a real image-processing pipeline.
+- Advanced scan cleanup (denoise, deskew and perspective correction).
 - Editing arbitrary text already embedded in a PDF page. This requires reconstruction of the page content and is not equivalent to adding a text annotation.
 - Password encryption/decryption and permissions. pdf-lib does not provide PDF encryption; do not rely on metadata or UI locks as document security.
 - Full undo/redo history and advanced batch processing.
