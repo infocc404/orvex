@@ -23,6 +23,7 @@ jobs:
           base64 --decode bundle.b64 > ORVEX-source.zip
           unzip -t ORVEX-source.zip
           unzip -oq ORVEX-source.zip
+          rm -f .github/workflows/ci.yml
       - name: Install and verify
         run: |
           npm install
@@ -33,7 +34,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -m "Expand clean ORVEX source and remove bundle parts" || true
+          git commit -m "Expand clean ORVEX source and remove bundle parts"
           git push
   windows-build:
     needs: bootstrap
