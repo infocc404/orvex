@@ -15,3 +15,10 @@ test('scanner crop is clamped to the source image bounds', () => {
 test('scanner rejects invalid image dimensions', () => {
   assert.throws(() => fitImageSize(0, 100), /dimensions are invalid/);
 });
+
+test('camera scanner requests video only and has a file-import fallback', async () => {
+  const scanner = await readFile(new URL('../src/renderer/js/scanner-editor.js', import.meta.url), 'utf8');
+  assert.match(scanner, /getUserMedia\(\{ audio: false, video:/);
+  assert.match(scanner, /scannerFile/);
+  assert.match(scanner, /scannerChoose/);
+});
