@@ -19,7 +19,7 @@ jobs:
           node-version: 24
       - name: Rebuild source archive
         run: |
-          cat ORVEX-source.part01 ORVEX-source.part02 ORVEX-source.part03 ORVEX-source.part04 ORVEX-source.part05 ORVEX-source.part06 ORVEX-source.part07 ORVEX-source.part08.fix > bundle.b64
+          cat ORVEX-source.part01 ORVEX-source.part02 ORVEX-source.part03 ORVEX-source.part04 ORVEX-source.part05 ORVEX-source.part06 ORVEX-source.part07 ORVEX-source.part08a ORVEX-source.part08b ORVEX-source.part08c ORVEX-source.part08d > bundle.b64
           base64 --decode bundle.b64 > ORVEX-source.zip
           unzip -t ORVEX-source.zip
           unzip -oq ORVEX-source.zip
