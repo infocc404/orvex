@@ -49,6 +49,26 @@
           </div>
         </div>
 
+        <div class="tools-toolbar" aria-label="PDF editing tools">
+          <button class="tool-button" id="duplicatePageButton" disabled data-i18n="duplicate">Duplicate</button>
+          <button class="tool-button" id="moveUpButton" disabled data-i18n="moveUp">Move ↑</button>
+          <button class="tool-button" id="moveDownButton" disabled data-i18n="moveDown">Move ↓</button>
+          <button class="tool-button" id="addTextButton" disabled data-i18n="addText">Add text</button>
+          <button class="tool-button" id="addMarkButton" disabled data-i18n="addMark">Add mark</button>
+          <button class="tool-button" id="highlightButton" disabled data-i18n="highlight">Highlight</button>
+          <button class="tool-button" id="rectangleButton" disabled data-i18n="rectangle">Rectangle</button>
+          <button class="tool-button" id="lineButton" disabled data-i18n="line">Line</button>
+          <button class="tool-button" id="imageButton" disabled data-i18n="image">Insert image</button>
+          <button class="tool-button" id="signatureButton" disabled data-i18n="signature">Signature</button>
+          <button class="tool-button" id="watermarkButton" disabled data-i18n="watermark">Watermark</button>
+          <button class="tool-button" id="extractButton" disabled data-i18n="extract">Extract pages</button>
+          <button class="tool-button" id="optimizeButton" disabled data-i18n="optimize">Optimize</button>
+          <button class="tool-button" id="metadataButton" disabled data-i18n="metadata">Metadata</button>
+          <button class="tool-button" id="formsButton" disabled data-i18n="forms">PDF forms</button>
+          <button class="tool-button" id="mergeButton" data-i18n="merge">Merge PDFs</button>
+          <input id="imageInput" type="file" accept="image/png,image/jpeg" hidden>
+          <input id="mergeInput" type="file" accept="application/pdf,.pdf" multiple hidden>
+        </div>
         <div class="canvas-scroll" id="canvasScroll">
           <section class="welcome" id="welcome">
             <div class="welcome-orbit"><div class="orbit-ring"></div><div class="orbit-core">O</div><span class="orbit-dot dot-a"></span><span class="orbit-dot dot-b"></span><span class="orbit-dot dot-c"></span></div>
