@@ -1,28 +1,42 @@
 # ORVEX delivery roadmap
 
-## Phase 1 — verified local PDF core
-- [x] Replace the broken split document state with one page-order model.
-- [x] Local PDF open/render/export baseline.
-- [x] Page add/delete/rotate, zoom, thumbnails, and text search.
-- [x] Arabic/English shell and light/dark themes.
-- [x] Secure IPC and restrictive renderer policy.
-- [ ] Verify package install, automated tests, and Windows installer/portable build on CI.
-- [ ] Add undo/redo, drag reorder, autosave/recovery, and annotation editor.
+## Phase 1 — offline PDF foundation
 
-## Phase 2 — document tools
-- [ ] Text and image overlays, drawing, highlights, stamps, signatures.
-- [ ] Merge, split, extract, reorder, rotate, compress, protect, and convert tools.
-- [ ] Form fields and metadata workflows.
-- [ ] Offline OCR engine and batch processing.
+- [x] Local PDF open/render/export with original page copying.
+- [x] Page thumbnails, search, zoom and fit.
+- [x] Add/delete/duplicate/rotate/reorder pages.
+- [x] Merge PDFs and extract selected pages.
+- [x] Text, mark, typed-signature, highlight, shape and watermark annotations.
+- [x] PNG/JPEG insertion and PDF metadata editing.
+- [x] Interactive form-field inventory and supported field filling.
+- [x] Local crash recovery and restore prompt.
+- [x] Arabic/English interface, RTL and themes.
+- [x] Secure Electron IPC and restrictive renderer policy.
+- [x] Automated PDF-operation tests and Windows CI packaging.
+- [ ] Manual GUI regression on real scanned, encrypted, large and form-heavy PDFs.
+- [ ] Undo/redo, keyboard-accessible page reorder and autosave recovery UX polish.
+
+## Phase 2 — offline document tools
+
+- [ ] OCR and handwriting recognition using locally bundled language models (Arabic and English).
+- [ ] Scan enhancement with preview, non-destructive settings and export.
+- [ ] Split into multiple files, batch conversion and image export.
+- [ ] Password protection/decryption using a maintained native PDF engine.
+- [ ] More form controls, digital signatures and accessibility checks.
+- [ ] Robust compression with image downsampling controls.
 
 ## Phase 3 — optional cloud
+
 - [ ] Supabase Auth with email confirmation and password reset.
 - [ ] RLS-protected profiles and preferences; no client-controlled role grants.
-- [ ] Encrypted, opt-in backup/sync; local files remain usable without an account.
-- [ ] Storage lifecycle, deletion, export, and recovery controls.
+- [ ] Client-side encrypted, opt-in backup/sync; local files remain usable without an account.
+- [ ] Storage lifecycle, deletion, export, recovery and quota controls.
+- [ ] Cross-device conflict resolution and encrypted key recovery design.
 
-## Phase 4 — distribution
-- [ ] Windows signed installer and portable build.
+## Phase 4 — distribution and optional intelligence
+
+- [ ] Windows signed installer and portable build; verify SmartScreen/signing options.
 - [ ] macOS signing/notarization and Linux packages.
 - [ ] Android as a separate mobile client, not an Electron APK.
-- [ ] Release automation, update integrity, accessibility, and full regression suite.
+- [ ] Release automation, update integrity and accessibility.
+- [ ] Optional AI assistance only after offline tools and privacy/security review are complete.
