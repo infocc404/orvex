@@ -4,7 +4,7 @@ import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import {
   mergePdfDocuments, extractPdfPages, reorderPdfPages, rotatePdfPage,
   addTextToPdfPage, addWatermarkToPdf, addShapeToPdfPage,
-  updatePdfMetadata, optimizePdf, listPdfFormFields
+  updatePdfMetadata, optimizePdf, listPdfFormFields, fillPdfForm
 } from '../src/renderer/js/pdf-operations.js';
 
 async function sample(count = 3) {
@@ -55,6 +55,18 @@ test('metadata updates and optimized export remain readable', async () => {
 });
 test('form field inventory works on PDFs without forms', async () => {
   assert.deepEqual(await listPdfFormFields(await sample(1)), []);
+});
+test('interactive text fields can be discovered and filled', async () => {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage([300, 400]);
+  const field = doc.getForm().createTextField('student.name');
+  field.addToPage(page, { x: 20, y: 300, width: 180, height: 24 });
+  const source = new Uint8Array(await doc.save());
+  const fields = await listPdfFormFields(source);
+  assert.ok(fields.some(item => item.name === 'student.name'));
+  const filled = await fillPdfForm(source, { 'student.name': 'Ada Lovelace' });
+  const reopened = await PDFDocument.load(filled);
+  assert.equal(reopened.getForm().getTextField('student.name').getText(), 'Ada Lovelace');
 });
 test('invalid pages and invalid drawing requests are rejected', async () => {
   const bytes = await sample(1);
