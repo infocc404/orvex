@@ -48,8 +48,32 @@ async function renderCurrent(){
   canvas.width=Math.floor(viewport.width*ratio);canvas.height=Math.floor(viewport.height*ratio);canvas.style.width=`${viewport.width}px`;canvas.style.height=`${viewport.height}px`;
   await page.render({canvasContext:ctx,viewport,transform:ratio===1?null:[ratio,0,0,ratio,0,0],background:'#fff'}).promise;
   if(token!==state.renderToken)return;
+  await drawPageAnnotations(item,viewport,ratio,state.zoom);
   $('pageCaption').textContent=`${t('page')} ${state.current+1} · ${Math.round(state.zoom*100)}%`;updateTitle();
 }
+
+async function drawPageAnnotations(item,viewport,ratio=1,scale=1){
+  ctx.save();ctx.setTransform(ratio,0,0,ratio,0,0);ctx.textBaseline='alphabetic';
+  const point=(x,y)=>viewport?viewport.convertToViewportPoint(x,y):[x*scale,canvas.height/ratio-y*scale];
+  for(const note of item.annotations||[]){
+    const [x,y]=point(note.x,note.y);
+    if(note.type==='text'){ctx.fillStyle=note.color||'#222';ctx.font=`${(note.size||16)*scale}px Arial`;ctx.fillText(note.text,x,y);}
+    if(note.type==='shape'){
+      const [x2,y2]=point(note.x+note.width,note.y+note.height);const left=Math.min(x,x2),top=Math.min(y,y2),w=Math.abs(x2-x),h=Math.abs(y2-y);
+      ctx.strokeStyle=note.color;ctx.fillStyle=note.color;ctx.lineWidth=(note.thickness||2)*scale;
+      if(note.shape==='highlight'){ctx.globalAlpha=note.opacity??.35;ctx.fillRect(left,top,w,h);ctx.globalAlpha=1;}
+      else if(note.shape==='rectangle')ctx.strokeRect(left,top,w,h);
+      else if(note.shape==='ellipse'){ctx.beginPath();ctx.ellipse(left+w/2,top+h/2,w/2,h/2,0,0,Math.PI*2);ctx.stroke();}
+      else if(note.shape==='line'){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.stroke();}
+    }
+  }
+  for(const img of item.images||[]){
+    try{const bitmap=await createImageBitmap(new Blob([img.bytes],{type:img.type}));const [x,y]=point(img.x,img.y);const w=img.width*scale,h=w*bitmap.height/bitmap.width;ctx.drawImage(bitmap,x,y-h,w,h);bitmap.close();}
+    catch(error){console.warn('Image preview unavailable',error);}
+  }
+  ctx.restore();
+}
+
 async function renderThumbnails(){
   const list=$('thumbnailList');list.replaceChildren();
   for(let i=0;i<state.pages.length;i++){
@@ -60,12 +84,9 @@ async function renderThumbnails(){
     const label=document.createElement('span');label.textContent=`${t('page')} ${i+1}`;button.append(mini,label);button.addEventListener('click',async()=>{state.current=i;await renderCurrent();await renderThumbnails();});list.append(button);
   }
 }
-async function exportPdf(name=state.name){
-  if(!state.sourceBytes)return null;
-  setStatus('Preparing export…');
-  const source=await PDFDocument.load(state.sourceBytes);
-  const output=await PDFDocument.create();
-  const font=await output.embedFont(StandardFonts.Helvetica);
+async function buildPdfBytes(){
+  if(!state.sourceBytes)throw new Error('Open a PDF first.');
+  const source=await PDFDocument.load(state.sourceBytes);const output=await PDFDocument.create();const font=await output.embedFont(StandardFonts.Helvetica);
   for(const item of state.pages){
     let page;
     if(item.blank)page=output.addPage([612,792]);
@@ -73,7 +94,7 @@ async function exportPdf(name=state.name){
     for(const note of item.annotations||[]){
       if(note.type==='text')page.drawText(note.text,{x:note.x,y:note.y,size:note.size,font,color:hexColor(note.color)});
       if(note.type==='shape'){
-        const color=hexColor(note.color),o=note.opacity??0.35;
+        const color=hexColor(note.color),o=note.opacity??.35;
         if(note.shape==='highlight')page.drawRectangle({x:note.x,y:note.y,width:note.width,height:note.height,color,opacity:o});
         if(note.shape==='rectangle')page.drawRectangle({x:note.x,y:note.y,width:note.width,height:note.height,borderColor:color,borderWidth:note.thickness||2,opacity:0});
         if(note.shape==='ellipse')page.drawEllipse({x:note.x+note.width/2,y:note.y+note.height/2,xScale:note.width/2,yScale:note.height/2,borderColor:color,borderWidth:note.thickness||2,opacity:0});
@@ -82,10 +103,12 @@ async function exportPdf(name=state.name){
     }
     for(const img of item.images||[]){const image=img.type==='image/png'?await output.embedPng(img.bytes):await output.embedJpg(img.bytes);page.drawImage(image,{x:img.x,y:img.y,width:img.width,height:img.width*image.height/image.width});}
   }
-  const bytes=new Uint8Array(await output.save({useObjectStreams:true}));
-  const result=await window.orvex.savePdf({name,bytes});
-  if(!result.canceled){setStatus(t('exported'));notify(t('exported'));}else setStatus(t('ready'));
-  return result;
+  return new Uint8Array(await output.save({useObjectStreams:true}));
+}
+async function exportPdf(name=state.name){
+  if(!state.sourceBytes)return null;
+  try{setStatus('Preparing export…');const bytes=await buildPdfBytes();const result=await window.orvex.savePdf({name,bytes});if(!result.canceled){setStatus(t('exported'));notify(t('exported'));}else setStatus(t('ready'));return result;}
+  catch(error){console.error(error);setStatus(t('ready'));notify(error.message||'Export failed.');return null;}
 }
 async function applyBytes(bytes,name=state.name){await loadBytes(bytes,name);notify(t('edited'));}
 async function rotatePage(){const p=currentPage();p.rotation=(p.rotation+90)%360;await renderCurrent();await renderThumbnails();notify(t('rotated'));}
@@ -100,9 +123,9 @@ function askText(label,initial=''){const value=window.prompt(label,initial);retu
 async function addText(){const text=askText('Text to add to this page:');if(!text)return;const p=currentPage();if(p.blank){p.annotations.push({type:'text',text,x:48,y:48,size:16,color:'#222222'});}else{const page=await state.pdf.getPage(p.sourceIndex+1);const vp=page.getViewport({scale:1});p.annotations.push({type:'text',text,x:48,y:Math.max(48,vp.height-80),size:16,color:'#222222'});}await renderCurrent();notify('Text annotation added. Export to apply it.');}
 async function addMark(){const text=askText('Enter mark / grade:');if(!text)return;currentPage().annotations.push({type:'text',text,x:70,y:70,size:26,color:'#c0392b'});await renderCurrent();notify('Mark added. Export to apply it.');}
 async function addShape(shape){const p=currentPage();p.annotations.push({type:'shape',shape,x:60,y:60,width:150,height:38,color:shape==='highlight'?'#ffe45c':'#2563eb',opacity:shape==='highlight'?.35:.9,thickness:2});await renderCurrent();notify('Annotation added. Export to apply it.');}
-async function addImage(){const file=$('imageInput').files[0];if(!file)return;if(!['image/png','image/jpeg'].includes(file.type)){notify('Choose a PNG or JPEG image.');return;}if(file.size>20*1024*1024){notify('Image must be smaller than 20 MB.');return;}const bytes=new Uint8Array(await file.arrayBuffer());const p=currentPage();const img=file.type==='image/png'?await createImageBitmap(file):await createImageBitmap(file);const width=Math.min(180,img.width);p.images.push({bytes,type:file.type,x:50,y:50,width});$('imageInput').value='';await renderCurrent();notify('Image queued. Export to embed it.');}
+async function addImage(){const file=$('imageInput').files[0];if(!file)return;if(!['image/png','image/jpeg'].includes(file.type)){notify('Choose a PNG or JPEG image.');return;}if(file.size>20*1024*1024){notify('Image must be smaller than 20 MB.');return;}const bytes=new Uint8Array(await file.arrayBuffer());const p=currentPage();const img=await createImageBitmap(file);const width=Math.min(180,img.width);p.images.push({bytes,type:file.type,x:50,y:50,width});img.close();$('imageInput').value='';await renderCurrent();notify('Image queued. Export to embed it.');}
 async function addSignature(){const text=askText('Type your signature name:');if(!text)return;currentPage().annotations.push({type:'text',text,x:70,y:90,size:22,color:'#173a63'});await renderCurrent();notify('Signature text added. Export to apply it.');}
-async function addWatermark(){const text=askText('Watermark text:','CONFIDENTIAL');if(!text)return;const bytes=await addWatermarkToPdf(state.sourceBytes,text);await applyBytes(bytes);}
+async function addWatermark(){const text=askText('Watermark text:','CONFIDENTIAL');if(!text)return;const current=await buildPdfBytes();const bytes=await addWatermarkToPdf(current,text);await applyBytes(bytes);}
 
 async function mergePdfs(){
   const files=$('mergeInput').files;if(!files||files.length<2){notify('Choose at least two PDF files.');return;}
@@ -110,8 +133,8 @@ async function mergePdfs(){
   catch(e){notify(e.message||'Could not merge PDFs.');}
 }
 async function extractPages(){if(!state.pdf)return;const range=askText('Pages to extract (example: 1,3,5-7):');if(!range)return;try{const selected=[];for(const part of range.split(',')){const m=/^\s*(\d+)\s*(?:-\s*(\d+)\s*)?$/.exec(part);if(!m)throw new Error('Use a range such as 1,3,5-7.');const a=Number(m[1]),b=Number(m[2]||m[1]);if(a<1||b<a||b>state.pages.length)throw new Error('Page range is outside this document.');for(let n=a;n<=b;n++){const p=state.pages[n-1];if(p.blank)throw new Error('Export blank pages separately from the main document.');selected.push(p.sourceIndex);}}const bytes=await extractPdfPages(state.sourceBytes,selected);await window.orvex.savePdf({name:state.name.replace(/\.pdf$/i,'')+'-extracted.pdf',bytes});}catch(e){notify(e.message||'Could not extract pages.');}}
-async function optimize(){try{const bytes=await optimizePdf(state.sourceBytes);await applyBytes(bytes);notify('PDF structure optimized. Export to save.');}catch(e){notify(e.message||'Optimization failed.');}}
-async function editMetadata(){const title=askText('Document title:',state.name);if(title===null)return;const author=askText('Author (leave blank to clear):','');if(author===null)return;const bytes=await updatePdfMetadata(state.sourceBytes,{title,author});await applyBytes(bytes);notify('Document metadata updated.');}
+async function optimize(){try{const current=await buildPdfBytes();const bytes=await optimizePdf(current);await applyBytes(bytes);notify('PDF structure optimized. Export to save.');}catch(e){notify(e.message||'Optimization failed.');}}
+async function editMetadata(){const title=askText('Document title:',state.name);if(title===null)return;const author=askText('Author (leave blank to clear):','');if(author===null)return;const current=await buildPdfBytes();const bytes=await updatePdfMetadata(current,{title,author});await applyBytes(bytes);notify('Document metadata updated.');}
 async function forms(){try{const fields=await listPdfFormFields(state.sourceBytes);if(!fields.length){notify('No interactive form fields were found in this PDF.');return;}const summary=fields.map(f=>f.name+' ('+f.type+')').join('\n');const raw=askText('Form fields found:\n'+summary+'\n\nEnter values as JSON (example: {"name":"Ali"}):','{}');if(raw===null)return;const values=JSON.parse(raw);const bytes=await fillPdfForm(state.sourceBytes,values);await applyBytes(bytes);notify('Form fields filled. Export to save.');}catch(e){notify(e.message||'Could not fill form fields.');}}
 
 $('openButton').addEventListener('click',openPdf);$('welcomeOpen').addEventListener('click',openPdf);$('saveButton').addEventListener('click',()=>exportPdf());
