@@ -185,6 +185,7 @@ $('designForm').addEventListener('submit',async event=>{
   scheduleRecovery();
   notify(kind==='watermark'?t('watermarkApplied'):t('signatureApplied'));
 });
+$('designApply').addEventListener('click',event=>{event.preventDefault();$('designForm').requestSubmit($('designApply'));});
 async function addSignature(){openDesignDialog('signature');}
 async function addWatermark(){openDesignDialog('watermark');}
 $('designPickPosition').addEventListener('click',()=>{
