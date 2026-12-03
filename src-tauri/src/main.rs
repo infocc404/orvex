@@ -3,6 +3,7 @@
 use rfd::FileDialog;
 use serde::Serialize;
 use std::{fs, path::PathBuf};
+use time::format_description::well_known::Rfc3339;
 use tauri::Manager;
 
 const MAX_PDF_BYTES: usize = 512 * 1024 * 1024;
@@ -21,6 +22,7 @@ struct SaveResult {
 #[derive(Serialize)]
 struct RecoveryFile {
     name: String,
+    #[serde(rename = "savedAt")]
     saved_at: String,
     bytes: Vec<u8>,
 }
@@ -107,8 +109,9 @@ fn save_recovery(app: tauri::AppHandle, payload: PdfPayload) -> Result<bool, Str
 }
 
 fn chrono_free_timestamp() -> String {
-    // A readable UTC timestamp without adding a runtime dependency.
-    format!("{:?}", std::time::SystemTime::now())
+    time::OffsetDateTime::now_utc()
+        .format(&Rfc3339)
+        .unwrap_or_else(|_| String::new())
 }
 
 #[tauri::command]
