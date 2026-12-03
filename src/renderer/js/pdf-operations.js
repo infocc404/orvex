@@ -147,3 +147,18 @@ export async function optimizePdf(bytes) {
   const doc = await load(bytes);
   return new Uint8Array(await doc.save({ useObjectStreams: true, objectsPerTick: 50 }));
 }
+
+export async function replacePdfPageWithImage(bytes, index, imageBytes, mimeType = 'image/png') {
+  const doc = await load(bytes);
+  if (!validIndex(index, doc.getPageCount())) throw new Error('Invalid page number.');
+  if (!(imageBytes instanceof Uint8Array) || imageBytes.byteLength > 40 * 1024 * 1024) throw new Error('Enhanced page image is too large.');
+  const image = mimeType === 'image/png' ? await doc.embedPng(imageBytes) :
+    mimeType === 'image/jpeg' ? await doc.embedJpg(imageBytes) : null;
+  if (!image) throw new Error('Only PNG and JPEG images are supported.');
+  const oldPage = doc.getPage(index);
+  const { width, height } = oldPage.getSize();
+  doc.removePage(index);
+  const page = doc.insertPage(index, [width, height]);
+  page.drawImage(image, { x: 0, y: 0, width, height });
+  return new Uint8Array(await doc.save({ useObjectStreams: true }));
+}
