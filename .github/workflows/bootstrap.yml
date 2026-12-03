@@ -1,13 +1,13 @@
-name: ORVEX CI
+name: ORVEX Electron CI
 on:
   push:
-    branches: [main, 'redesign/**', 'release/**']
+    branches: [main, 'feature/**', 'fix/**', 'redesign/**', 'release/**']
     tags: ['v*']
   pull_request:
     branches: [main]
   workflow_dispatch:
 concurrency:
-  group: orvex-${{ github.ref }}
+  group: orvex-electron-${{ github.ref }}
   cancel-in-progress: true
 permissions:
   contents: write
@@ -27,8 +27,9 @@ jobs:
           node -e "const a=require('/tmp/orvex-audit.json'); for (const [name,v] of Object.entries(a.vulnerabilities||{})) console.log(name, v.severity, 'direct='+v.isDirect, 'fix='+JSON.stringify(v.fixAvailable));"
       - name: Block high-risk production dependency advisories
         run: npm audit --omit=dev --audit-level=high
-      - run: npm run check
-  windows-build:
+      - name: Run unit and syntax checks
+        run: npm run check
+  windows-electron-build:
     needs: quality
     if: github.event_name != 'pull_request'
     runs-on: windows-latest
@@ -39,44 +40,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Install Tauri icon tooling
-        run: cargo install tauri-cli --version "^2.0" --locked
-      - name: Generate ORVEX desktop and mobile icons
-        run: cargo tauri icon src/renderer/assets/orvex-logo.svg
-      - run: npm ci
-      - run: npm run build:win
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Build Electron Windows installer and portable app
+        run: npm run build:win
       - uses: actions/upload-artifact@v4
         with:
-          name: ORVEX-Windows
+          name: ORVEX-Electron-Windows
           path: release/*
           if-no-files-found: error
-  tauri-windows-build:
-    needs: quality
-    if: github.event_name != 'pull_request'
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref }}
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Install Tauri CLI
-        run: cargo install tauri-cli --version "^2.0" --locked
-      - name: Install frontend dependencies
-        run: npm ci
-      - name: Generate ORVEX desktop and mobile icons
-        run: cargo tauri icon src/renderer/assets/orvex-logo.svg
-      - name: Build ORVEX with Tauri
-        run: cargo tauri build
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ORVEX-Tauri-Windows
-          path: src-tauri/target/release/bundle/nsis/*.exe
-          if-no-files-found: error
-  publish-tauri-release:
+  publish-electron-release:
     needs: quality
     if: startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/heads/release/')
     runs-on: windows-latest
@@ -87,36 +60,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Resolve release version
-        id: version
-        shell: pwsh
-        run: |
-          $refName = "${{ github.ref_name }}"
-          if ($refName -match '^release/(v\d+\.\d+\.\d+)$') { $tag = $Matches[1] }
-          elseif ($refName -match '^v\d+\.\d+\.\d+$') { $tag = $refName }
-          else { throw "Release ref must be v1.2.3 or release/v1.2.3" }
-          $version = $tag.TrimStart('v')
-          "tag=$tag" >> $env:GITHUB_OUTPUT
-          $cargo = Get-Content src-tauri/Cargo.toml -Raw
-          $cargo = [regex]::Replace($cargo, '(?m)^version = "[^"]+"', "version = `"$version`"", 1)
-          Set-Content src-tauri/Cargo.toml $cargo
-          $config = Get-Content src-tauri/tauri.conf.json -Raw
-          $config = [regex]::Replace($config, '"version": "[^"]+"', "`"version`": `"$version`"", 1)
-          Set-Content src-tauri/tauri.conf.json $config
-      - name: Install Tauri CLI
-        run: cargo install tauri-cli --version "^2.0" --locked
-      - name: Install frontend dependencies
+      - name: Install locked dependencies
         run: npm ci
-      - name: Generate ORVEX desktop and mobile icons
-        run: cargo tauri icon src/renderer/assets/orvex-logo.svg
-      - name: Build ORVEX release installer
-        run: cargo tauri build
-      - name: Publish installer to GitHub Releases
+      - name: Build Electron Windows installer and portable app
+        run: npm run build:win
+      - name: Publish Electron installers to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ steps.version.outputs.tag }}
+          tag_name: ${{ startsWith(github.ref, 'refs/heads/release/') && format('v{0}', github.ref_name) || github.ref_name }}
           target_commitish: ${{ github.sha }}
-          name: ORVEX ${{ steps.version.outputs.tag }}
+          name: ORVEX ${{ startsWith(github.ref, 'refs/heads/release/') && format('v{0}', github.ref_name) || github.ref_name }}
           generate_release_notes: true
-          files: src-tauri/target/release/bundle/nsis/*.exe
+          files: |
+            release/ORVEX-Electron-*-setup.exe
+            release/ORVEX-Electron-*-portable.exe
