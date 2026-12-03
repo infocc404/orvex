@@ -22,7 +22,21 @@ function updateTitle(){ $('documentTitle').textContent=state.name || 'Your docum
 function setTheme(){ document.body.classList.toggle('dark',state.dark); localStorage.setItem('orvex-theme',state.dark?'dark':'light'); }
 function currentPage(){ return state.pages[state.current]; }
 function hexColor(hex){const n=parseInt(hex.replace('#',''),16);return rgb(((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255);}
-async function makeTextImage(text,size,color){const scale=3,canvas=document.createElement('canvas'),measure=canvas.getContext('2d');measure.font=`${size*scale}px Arial`;const lines=String(text).split('\\n');const width=Math.min(2400,Math.max(80,Math.ceil(Math.max(...lines.map(line=>measure.measureText(line).width))+24)));const height=Math.max(60,Math.ceil(lines.length*size*scale*1.45+18));canvas.width=width;canvas.height=height;const ctx=canvas.getContext('2d');ctx.scale(1,1);ctx.font=`${size*scale}px Arial`;ctx.fillStyle=color||'#222222';ctx.textBaseline='top';const rtl=/[\\u0590-\\u08FF]/.test(text);ctx.direction=rtl?'rtl':'ltr';ctx.textAlign=rtl?'right':'left';lines.forEach((line,i)=>ctx.fillText(line,rtl?width-12:12,9+i*size*scale*1.45));const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw new Error('Could not render text annotation.');return {bytes:new Uint8Array(await blob.arrayBuffer()),width:canvas.width/scale,height:canvas.height/scale};}
+async function makeTextImage(text,size,color){
+  const scale=3,canvas=document.createElement('canvas'),measure=canvas.getContext('2d');
+  measure.font=\`${size*scale}px Arial\`;
+  const lines=String(text).split(String.fromCharCode(10));
+  const width=Math.min(2400,Math.max(80,Math.ceil(Math.max(...lines.map(line=>measure.measureText(line).width))+24)));
+  const height=Math.max(60,Math.ceil(lines.length*size*scale*1.45+18));
+  canvas.width=width;canvas.height=height;
+  const ctx=canvas.getContext('2d');ctx.font=\`${size*scale}px Arial\`;ctx.fillStyle=color||'#222222';ctx.textBaseline='top';
+  const rtl=[...String(text)].some(ch=>{const cp=ch.codePointAt(0);return cp>=0x0590&&cp<=0x08FF;});
+  ctx.direction=rtl?'rtl':'ltr';ctx.textAlign=rtl?'right':'left';
+  lines.forEach((line,i)=>ctx.fillText(line,rtl?width-12:12,9+i*size*scale*1.45));
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+  if(!blob)throw new Error('Could not render text annotation.');
+  return {bytes:new Uint8Array(await blob.arrayBuffer()),width:canvas.width/scale,height:canvas.height/scale};
+}
 function clamp(n,min,max){return Math.max(min,Math.min(max,n));}
 
 async function openPdf(){
