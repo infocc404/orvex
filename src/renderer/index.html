@@ -16,12 +16,35 @@
       <div class="top-actions">
         <button class="icon-button" id="languageButton" title="Switch language" aria-label="Switch language">عربي</button>
         <button class="icon-button" id="themeButton" title="Toggle theme" aria-label="Toggle theme">◐</button>
-        <button class="button button-primary" id="openButton"><span aria-hidden="true">＋</span> <span data-i18n="open">Open PDF</span></button>
+        <button class="button button-secondary" id="homeButton" hidden title="Back to home">⌂ <span data-i18n="home">Home</span></button>
+        <button class="button button-primary" id="openButton" hidden><span aria-hidden="true">＋</span> <span data-i18n="open">Open PDF</span></button>
         <button class="button button-secondary" id="saveButton" disabled><span aria-hidden="true">↓</span> <span data-i18n="export">Export</span></button>
       </div>
     </header>
 
-    <main class="workspace" id="workspace">
+    <main class="home-screen" id="homeScreen">
+      <section class="home-hero">
+        <div class="home-orbit"><span>O</span><i></i><b></b></div>
+        <p class="eyebrow">YOUR DOCUMENTS. YOUR CONTROL.</p>
+        <h1 data-i18n="homeTitle">Make every document feel effortless.</h1>
+        <p class="home-copy" data-i18n="homeCopy">A focused space to scan, organize, annotate and prepare PDFs — with your files staying on your device.</p>
+        <div class="home-primary-actions">
+          <button class="button button-primary button-large" id="homeOpen">＋ <span data-i18n="openPdf">Open a PDF</span></button>
+          <button class="button button-secondary button-large" id="homeMerge">▤ <span data-i18n="merge">Merge PDFs</span></button>
+        </div>
+      </section>
+      <section class="home-tools">
+        <div class="section-heading"><div><p class="eyebrow" data-i18n="startWith">GET STARTED</p><h2 data-i18n="chooseTool">What would you like to do?</h2></div><span data-i18n="offlineNote">Private · Offline ready</span></div>
+        <div class="home-tool-grid">
+          <button class="home-tool-card" id="homeOpenCard"><span class="home-tool-icon">↗</span><strong data-i18n="toolOpen">Open and read</strong><small data-i18n="toolOpenCopy">View, search and navigate a PDF</small></button>
+          <button class="home-tool-card" id="homeMergeCard"><span class="home-tool-icon">▤</span><strong data-i18n="toolMerge">Combine documents</strong><small data-i18n="toolMergeCopy">Join multiple PDF files</small></button>
+          <button class="home-tool-card" id="homeExtractCard"><span class="home-tool-icon">⇱</span><strong data-i18n="toolExtract">Extract pages</strong><small data-i18n="toolExtractCopy">Save selected pages separately</small></button>
+          <button class="home-tool-card" id="homeScanCard"><span class="home-tool-icon">▧</span><strong data-i18n="toolScan">Prepare a scan</strong><small data-i18n="toolScanCopy">Open a scanned PDF and enhance its clarity</small></button>
+        </div>
+      </section>
+      <p class="home-footnote" data-i18n="homeFootnote">ORVEX keeps your work local. No account or upload is required.</p>
+    </main>
+    <main class="workspace" id="workspace" hidden>
       <aside class="sidebar" aria-label="Document pages">
         <div class="sidebar-heading"><span data-i18n="pages">PAGES</span><span class="count" id="pageCount">0</span></div>
         <div class="thumbnail-list" id="thumbnailList">
@@ -90,6 +113,17 @@
       </section>
     </main>
   </div>
+  <dialog class="design-dialog" id="designDialog">
+    <form method="dialog" id="designForm">
+      <div class="dialog-top"><div><p class="eyebrow" id="designEyebrow">PERSONALIZE</p><h2 id="designTitle">Customize</h2></div><button class="icon-button" value="cancel" aria-label="Close">×</button></div>
+      <label><span data-i18n="contentLabel">Text</span><input id="designText" maxlength="120" required></label>
+      <div class="dialog-fields"><label><span data-i18n="colorLabel">Color</span><input id="designColor" type="color" value="#526a88"></label><label><span data-i18n="sizeLabel">Size</span><input id="designSize" type="number" min="8" max="120" value="28"></label></div>
+      <div class="dialog-fields"><label><span data-i18n="fontLabel">Style</span><select id="designFont"><option value="Arial">Clean</option><option value="Georgia">Classic</option><option value="cursive">Handwritten</option><option value="Segoe Script">Signature</option></select></label><label><span data-i18n="opacityLabel">Opacity</span><input id="designOpacity" type="range" min="10" max="100" value="45"></label></div>
+      <div class="dialog-fields"><label><span data-i18n="xPosition">Horizontal position</span><input id="designX" type="number" min="0" max="2000" value="80"></label><label><span data-i18n="yPosition">Vertical position</span><input id="designY" type="number" min="0" max="2000" value="360"></label></div>
+      <p class="dialog-hint" data-i18n="positionHint">Adjust the position using the page coordinates. Preview your choice before exporting.</p>
+      <div class="dialog-actions"><button class="button button-secondary" value="cancel" data-i18n="cancel">Cancel</button><button class="button button-primary" id="designApply" value="apply" data-i18n="apply">Apply</button></div>
+    </form>
+  </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script type="module" src="js/platform.js"></script>
   <script type="module" src="js/app.js"></script>
