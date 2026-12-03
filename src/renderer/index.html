@@ -45,7 +45,7 @@
           <button class="home-tool-card" id="homeOpenCard"><span class="home-tool-icon">↗</span><strong data-i18n="toolOpen">Open and read</strong><small data-i18n="toolOpenCopy">View, search and navigate a PDF</small></button>
           <button class="home-tool-card" id="homeMergeCard"><span class="home-tool-icon">▤</span><strong data-i18n="toolMerge">Combine documents</strong><small data-i18n="toolMergeCopy">Join multiple PDF files</small></button>
           <button class="home-tool-card" id="homeExtractCard"><span class="home-tool-icon">⇱</span><strong data-i18n="toolExtract">Extract pages</strong><small data-i18n="toolExtractCopy">Save selected pages separately</small></button>
-          <button class="home-tool-card" id="homeScanCard"><span class="home-tool-icon">▧</span><strong data-i18n="toolScan">Prepare a scan</strong><small data-i18n="toolScanCopy">Open a scanned PDF and enhance its clarity</small></button>
+          <button class="home-tool-card" id="homeScanCard"><span class="home-tool-icon">▧</span><strong data-i18n="toolScan">Prepare a scan</strong><small data-i18n="toolScanCopy">Capture a page with your camera or edit an image</small></button>
         </div>
       </section>
       <p class="home-footnote" data-i18n="homeFootnote">ORVEX keeps your work local. No account or upload is required.</p>
@@ -92,6 +92,7 @@
           <button class="tool-button" id="imageButton" disabled data-i18n="image">Insert image</button>
           <button class="tool-button" id="signatureButton" disabled data-i18n="signature">Signature</button>
           <button class="tool-button" id="watermarkButton" disabled data-i18n="watermark">Watermark</button>
+          <button class="tool-button" id="scanButton">▧ Scan / تصوير</button>
           <button class="tool-button" id="extractButton" disabled data-i18n="extract">Extract pages</button>
           <button class="tool-button" id="enhanceButton" disabled data-i18n="enhanceScan">Enhance scan</button>
           <button class="tool-button" id="optimizeButton" disabled data-i18n="optimize">Optimize</button>
@@ -119,6 +120,28 @@
       </section>
     </main>
   </div>
+  <dialog class="scanner-dialog" id="scannerDialog" aria-labelledby="scannerTitle">
+    <div class="scanner-header"><div><p class="eyebrow">ORVEX SCAN STUDIO</p><h2 id="scannerTitle">Scan a document · ماسح المستندات</h2></div><button class="icon-button" id="scannerClose" type="button" aria-label="Close">×</button></div>
+    <div class="scanner-actions">
+      <button class="button button-secondary" id="cameraStart" type="button">Start camera · تشغيل الكاميرا</button>
+      <button class="button button-primary" id="cameraCapture" type="button" disabled>Capture · التقاط</button>
+      <button class="button button-secondary" id="scannerChoose" type="button">Choose image · اختيار صورة</button>
+      <input id="scannerFile" type="file" accept="image/*" hidden>
+    </div>
+    <video id="scannerVideo" class="scanner-video" autoplay playsinline muted></video>
+    <div class="scanner-preview"><p id="scannerPreviewEmpty">Take a photo or choose an image to begin.</p><canvas id="scannerCanvas" hidden></canvas></div>
+    <div class="scanner-editor-controls">
+      <button class="button button-secondary" id="scannerRotate" type="button">Rotate 90°</button>
+      <label>Brightness <input id="scannerBrightness" type="range" min="-100" max="100" value="0"></label>
+      <label>Contrast <input id="scannerContrast" type="range" min="-100" max="100" value="0"></label>
+      <label><input id="scannerGray" type="checkbox"> Grayscale</label>
+      <label><input id="scannerBw" type="checkbox"> Black &amp; white</label>
+    </div>
+    <details class="scanner-crop"><summary>Crop image · قص الصورة (pixels)</summary>
+      <div><label>X <input id="scannerCropX" type="number" min="0" value="0"></label><label>Y <input id="scannerCropY" type="number" min="0" value="0"></label><label>Width <input id="scannerCropW" type="number" min="1" value="99999"></label><label>Height <input id="scannerCropH" type="number" min="1" value="99999"></label></div>
+    </details>
+    <div class="scanner-footer"><span id="scannerDimensions">—</span><button class="button button-primary" id="scannerSave" type="button" disabled>Add scan to PDF · إضافة إلى PDF</button></div>
+  </dialog>
   <dialog class="design-dialog" id="designDialog">
     <form method="dialog" id="designForm">
       <div class="dialog-top"><div><p class="eyebrow" id="designEyebrow">PERSONALIZE</p><h2 id="designTitle">Customize</h2></div><button class="icon-button" value="cancel" aria-label="Close">×</button></div>
