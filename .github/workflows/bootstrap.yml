@@ -95,7 +95,7 @@ jobs:
         shell: pwsh
         run: |
           $version = "${{ github.ref_name }}".TrimStart('v')
-          if ($version -notmatch '^\d+\.\d+\.\d+) { throw "Release tag must look like v1.2.3" }
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Release tag must look like v1.2.3" }
           $cargo = Get-Content src-tauri/Cargo.toml -Raw
           $cargo = [regex]::Replace($cargo, '(?m)^version = "[^"]+"', "version = `"$version`"", 1)
           Set-Content src-tauri/Cargo.toml $cargo
