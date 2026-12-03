@@ -9,10 +9,10 @@
     "start": "electron .",
     "dev": "electron . --dev",
     "test": "node --test",
-    "build": "electron-builder",
-    "build:win": "electron-builder --win nsis portable --x64",
-    "build:linux": "electron-builder --linux AppImage deb --x64",
-    "build:mac": "electron-builder --mac dmg zip",
+    "build": "electron-builder --publish never",
+    "build:win": "electron-builder --win nsis portable --x64 --publish never",
+    "build:linux": "electron-builder --linux AppImage deb --x64 --publish never",
+    "build:mac": "electron-builder --mac dmg zip --publish never",
     "check": "node --check src/main/index.js && node --check src/preload/index.cjs && node --check src/renderer/js/app.js && node --test"
   },
   "dependencies": {
