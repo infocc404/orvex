@@ -156,7 +156,14 @@ export function initScannerEditor({ onInsert, onStatus = () => {} }) {
     try { await loadBlob(file); } catch (error) { onStatus(error.message); }
     fileInput.value = '';
   });
-  $('scannerRotate').addEventListener('click', () => { rotation = (rotation + 90) % 360; drawPreview(); });
+  $('scannerRotate').addEventListener('click', () => {
+    rotation = (rotation + 90) % 360;
+    const rotated = Math.abs(rotation % 180) === 90;
+    $('scannerCropX').value = '0'; $('scannerCropY').value = '0';
+    $('scannerCropW').value = String(rotated ? sourceBitmap.height : sourceBitmap.width);
+    $('scannerCropH').value = String(rotated ? sourceBitmap.width : sourceBitmap.height);
+    drawPreview();
+  });
   $('scannerBrightness').addEventListener('input', event => { brightness = Number(event.target.value); drawPreview(); });
   $('scannerContrast').addEventListener('input', event => { contrast = Number(event.target.value); drawPreview(); });
   $('scannerGray').addEventListener('change', event => { grayscale = event.target.checked; if (grayscale) { threshold = false; $('scannerBw').checked = false; } drawPreview(); });
