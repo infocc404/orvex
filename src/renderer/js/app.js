@@ -11,7 +11,7 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL('../../../node_modules/pdfjs-dist/
 const $ = id => document.getElementById(id);
 const state = { sourceBytes:null, pdf:null, pages:[], current:0, zoom:1, name:'', dark:localStorage.getItem('orvex-theme')==='dark', renderToken:0, viewport:null, pixelRatio:1, drawing:false, activeStroke:null, dirty:false, pendingPlacement:null };
 let recoveryTimer=null;
-const controls = ['saveButton','zoomOut','zoomIn','fitButton','rotateButton','addPageButton','deletePageButton','searchInput','searchButton','duplicatePageButton','moveUpButton','moveDownButton','addTextButton','addMarkButton','highlightButton','ellipseButton','penButton','imageButton','signatureButton','watermarkButton','mergeButton','extractButton','optimizeButton','enhanceButton','metadataButton','formsButton'];
+const controls = ['saveButton','zoomOut','zoomIn','fitButton','rotateButton','addPageButton','deletePageButton','searchInput','searchButton','duplicatePageButton','moveUpButton','moveDownButton','addTextButton','addMarkButton','highlightButton','rectangleButton','ellipseButton','penButton','lineButton','imageButton','signatureButton','watermarkButton','mergeButton','extractButton','optimizeButton','enhanceButton','metadataButton','formsButton'];
 const canvas = $('pdfCanvas');
 const ctx = canvas.getContext('2d', { alpha:false });
 
@@ -58,7 +58,7 @@ async function loadBytes(bytes,name=state.name){
 async function renderCurrent(){
   if(!state.pdf||!state.pages.length)return;
   const token=++state.renderToken;const item=currentPage();
-  if(item.blank){const width=612,height=792;canvas.width=width*state.zoom;canvas.height=height*state.zoom;canvas.style.width=`${width*state.zoom}px`;canvas.style.height=`${height*state.zoom}px`;ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);$('pageCaption').textContent=`${t('page')} ${state.current+1}`;updateTitle();return;}
+  if(item.blank){const width=612,height=792;canvas.width=width*state.zoom;canvas.height=height*state.zoom;canvas.style.width=`${width*state.zoom}px`;canvas.style.height=`${height*state.zoom}px`;ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);await drawPageAnnotations(item,null,1,state.zoom);$('pageCaption').textContent=`${t('page')} ${state.current+1}`;updateTitle();return;}
   const page=await state.pdf.getPage(item.sourceIndex+1);
   const viewport=page.getViewport({scale:state.zoom,rotation:(page.rotate+item.rotation)%360});
   const ratio=Math.min(window.devicePixelRatio||1,2);state.viewport=viewport;state.pixelRatio=ratio;
