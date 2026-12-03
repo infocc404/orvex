@@ -10,6 +10,7 @@
 - Merge multiple PDF files and extract selected page ranges into a new PDF.
 - Add text notes, grade/mark labels, typed signatures, highlights, rectangles, ellipses, lines, freehand pen strokes and watermarks.
 - Insert PNG/JPEG images into pages.
+- Capture a document from a connected camera or import an image, then rotate, crop, adjust brightness/contrast, and apply grayscale or black-and-white processing before adding it as a PDF page.
 - Edit PDF title and author metadata.
 - Inspect and fill supported interactive PDF form fields.
 - Optimize the PDF object structure when exporting.
@@ -30,7 +31,9 @@ Windows CI produces an NSIS installer and a portable executable as workflow arti
 ## Not implemented yet
 
 - OCR and handwriting recognition (planned as a separate offline engine; no cloud AI is required).
-- Advanced scan cleanup (denoise, deskew and perspective correction).
+- Automatic paper-edge detection, draggable corner correction, perspective correction, denoise and deskew.
+- Printed OCR and handwriting recognition with reviewed confidence markers.
+- A dedicated Android application; the Electron desktop app is not an Android APK.
 - Editing arbitrary text already embedded in a PDF page. This requires reconstruction of the page content and is not equivalent to adding a text annotation.
 - Password encryption/decryption and permissions. pdf-lib does not provide PDF encryption; do not rely on metadata or UI locks as document security.
 - Full undo/redo history and advanced batch processing.
