@@ -24,12 +24,12 @@ function currentPage(){ return state.pages[state.current]; }
 function hexColor(hex){const n=parseInt(hex.replace('#',''),16);return rgb(((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255);}
 async function makeTextImage(text,size,color){
   const scale=3,canvas=document.createElement('canvas'),measure=canvas.getContext('2d');
-  measure.font=\`${size*scale}px Arial\`;
+  measure.font=String(size*scale)+'px Arial';
   const lines=String(text).split(String.fromCharCode(10));
   const width=Math.min(2400,Math.max(80,Math.ceil(Math.max(...lines.map(line=>measure.measureText(line).width))+24)));
   const height=Math.max(60,Math.ceil(lines.length*size*scale*1.45+18));
   canvas.width=width;canvas.height=height;
-  const ctx=canvas.getContext('2d');ctx.font=\`${size*scale}px Arial\`;ctx.fillStyle=color||'#222222';ctx.textBaseline='top';
+  const ctx=canvas.getContext('2d');ctx.font=String(size*scale)+'px Arial';ctx.fillStyle=color||'#222222';ctx.textBaseline='top';
   const rtl=[...String(text)].some(ch=>{const cp=ch.codePointAt(0);return cp>=0x0590&&cp<=0x08FF;});
   ctx.direction=rtl?'rtl':'ltr';ctx.textAlign=rtl?'right':'left';
   lines.forEach((line,i)=>ctx.fillText(line,rtl?width-12:12,9+i*size*scale*1.45));
