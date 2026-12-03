@@ -263,6 +263,13 @@ window.orvex.loadRecovery().then(async recovery=>{
   }else{await window.orvex.clearRecovery();}
 }).catch(error=>console.warn('Recovery check failed:',error));
 $('languageButton').textContent=getLanguage()==='en'?'عربي':'English';enableDocumentControls(false);
+let latestReleaseUrl=null;
+$('updateLater').addEventListener('click',()=>{$('updateNotice').hidden=true;});
+$('updateDownload').addEventListener('click',async()=>{
+  if(!latestReleaseUrl)return;
+  if(window.orvex.openUpdateUrl)await window.orvex.openUpdateUrl(latestReleaseUrl);
+  else window.open(latestReleaseUrl,'_blank','noopener');
+});
 async function checkForUpdates(installedVersion){
   try{
     const response=await fetch('https://api.github.com/repos/infocc404/orvex/releases/latest',{headers:{Accept:'application/vnd.github+json'}});
@@ -273,13 +280,8 @@ async function checkForUpdates(installedVersion){
     const newer=(a,b)=>{const aa=a.split('.').map(v=>parseInt(v,10)||0),bb=b.split('.').map(v=>parseInt(v,10)||0);for(let i=0;i<Math.max(aa.length,bb.length);i++){if((aa[i]||0)>(bb[i]||0))return true;if((aa[i]||0)<(bb[i]||0))return false;}return false;};
     if(!latest||!newer(latest,current)||!release.html_url)return;
     $('updateNoticeText').textContent=t('updateDescription')+' ('+current+' → '+latest+')';
+    latestReleaseUrl=release.html_url;
     $('updateNotice').hidden=false;
-    $('updateLater').onclick=()=>{$('updateNotice').hidden=true;};
-    $('updateDownload').onclick=async()=>{
-      const url=release.html_url;
-      if(window.orvex.openUpdateUrl)await window.orvex.openUpdateUrl(url);
-      else window.open(url,'_blank','noopener');
-    };
   }catch(error){console.info('ORVEX update check skipped:',error);}
 }
 window.orvex.getAppInfo().then(info=>{
