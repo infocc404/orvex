@@ -2,7 +2,7 @@ import * as pdfjs from '../../../node_modules/pdfjs-dist/build/pdf.mjs';
 import { PDFDocument, StandardFonts, rgb, degrees } from '../../../node_modules/pdf-lib/dist/pdf-lib.esm.js';
 import {
   mergePdfDocuments, extractPdfPages, updatePdfMetadata, listPdfFormFields,
-  fillPdfForm, optimizePdf
+  fillPdfForm, optimizePdf, replacePdfPageWithImage
 } from './pdf-operations.js';
 import { t, setLanguage, getLanguage } from './i18n.js';
 
@@ -10,7 +10,7 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL('../../../node_modules/pdfjs-dist/
 const $ = id => document.getElementById(id);
 const state = { sourceBytes:null, pdf:null, pages:[], current:0, zoom:1, name:'', dark:localStorage.getItem('orvex-theme')==='dark', renderToken:0 };
 let recoveryTimer=null;
-const controls = ['saveButton','zoomOut','zoomIn','fitButton','rotateButton','addPageButton','deletePageButton','searchInput','searchButton','duplicatePageButton','moveUpButton','moveDownButton','addTextButton','addMarkButton','highlightButton','imageButton','signatureButton','watermarkButton','mergeButton','extractButton','optimizeButton','metadataButton','formsButton'];
+const controls = ['saveButton','zoomOut','zoomIn','fitButton','rotateButton','addPageButton','deletePageButton','searchInput','searchButton','duplicatePageButton','moveUpButton','moveDownButton','addTextButton','addMarkButton','highlightButton','imageButton','signatureButton','watermarkButton','mergeButton','extractButton','optimizeButton','enhanceButton','metadataButton','formsButton'];
 const canvas = $('pdfCanvas');
 const ctx = canvas.getContext('2d', { alpha:false });
 
@@ -149,6 +149,23 @@ async function mergePdfs(){
   catch(e){notify(e.message||'Could not merge PDFs.');}
 }
 async function extractPages(){if(!state.pdf)return;const range=askText('Pages to extract (example: 1,3,5-7):');if(!range)return;try{const selected=[];for(const part of range.split(',')){const m=/^\s*(\d+)\s*(?:-\s*(\d+)\s*)?$/.exec(part);if(!m)throw new Error('Use a range such as 1,3,5-7.');const a=Number(m[1]),b=Number(m[2]||m[1]);if(a<1||b<a||b>state.pages.length)throw new Error('Page range is outside this document.');for(let n=a;n<=b;n++){const p=state.pages[n-1];if(p.blank)throw new Error('Export blank pages separately from the main document.');selected.push(p.sourceIndex);}}const bytes=await extractPdfPages(state.sourceBytes,selected);await window.orvex.savePdf({name:state.name.replace(/\.pdf$/i,'')+'-extracted.pdf',bytes});}catch(e){notify(e.message||'Could not extract pages.');}}
+async function enhanceScan(){
+  const current=currentPage();if(!current||current.blank){notify('Select a scanned PDF page first.');return;}
+  if(!window.confirm('Scan enhancement rasterizes the selected page. Text selection and search on that page will be lost. Continue?'))return;
+  const brightnessInput=askText('Brightness adjustment (-100 to 100):','12');if(brightnessInput===null)return;
+  const contrastInput=askText('Contrast adjustment (-100 to 100):','24');if(contrastInput===null)return;
+  const brightness=Number(brightnessInput),contrast=Number(contrastInput);
+  if(!Number.isFinite(brightness)||!Number.isFinite(contrast)||brightness< -100||brightness>100||contrast< -100||contrast>100){notify('Brightness and contrast must be between -100 and 100.');return;}
+  try{
+    const source=await buildPdfBytes();const pdf=await pdfjs.getDocument({data:source.slice()}).promise;const page=await pdf.getPage(state.current+1);
+    const viewport=page.getViewport({scale:2,rotation:0});const scanCanvas=document.createElement('canvas');scanCanvas.width=Math.ceil(viewport.width);scanCanvas.height=Math.ceil(viewport.height);
+    const scanCtx=scanCanvas.getContext('2d',{willReadFrequently:true});await page.render({canvasContext:scanCtx,viewport,background:'#fff'}).promise;
+    const pixels=scanCtx.getImageData(0,0,scanCanvas.width,scanCanvas.height);const data=pixels.data;const factor=(259*(contrast+255))/(255*(259-contrast));const offset=brightness*2.55;
+    for(let i=0;i<data.length;i+=4){data[i]=clamp(factor*(data[i]-128)+128+offset,0,255);data[i+1]=clamp(factor*(data[i+1]-128)+128+offset,0,255);data[i+2]=clamp(factor*(data[i+2]-128)+128+offset,0,255);}
+    scanCtx.putImageData(pixels,0,0);const blob=await new Promise(resolve=>scanCanvas.toBlob(resolve,'image/png'));if(!blob)throw new Error('Could not create enhanced page image.');
+    const png=new Uint8Array(await blob.arrayBuffer());const updated=await replacePdfPageWithImage(source,state.current,png,'image/png');await applyBytes(updated);notify('Scan enhanced. Searchable text on this page was converted to an image.');
+  }catch(error){console.error(error);notify(error.message||'Scan enhancement failed.');}
+}
 async function optimize(){try{const current=await buildPdfBytes();const bytes=await optimizePdf(current);await applyBytes(bytes);notify('PDF structure optimized. Export to save.');}catch(e){notify(e.message||'Optimization failed.');}}
 async function editMetadata(){const title=askText('Document title:',state.name);if(title===null)return;const author=askText('Author (leave blank to clear):','');if(author===null)return;const current=await buildPdfBytes();const bytes=await updatePdfMetadata(current,{title,author});await applyBytes(bytes);notify('Document metadata updated.');}
 async function forms(){try{const changed=state.pages.length!==state.pdf.numPages||state.pages.some((p,i)=>p.blank||p.sourceIndex!==i||p.rotation||(p.annotations?.length)||(p.images?.length));if(changed){notify('Export page edits before filling form fields.');return;}const fields=await listPdfFormFields(state.sourceBytes);if(!fields.length){notify('No interactive form fields were found in this PDF.');return;}const summary=fields.map(f=>f.name+' ('+f.type+')').join('\n');const raw=askText('Form fields found:\n'+summary+'\n\nEnter values as JSON (example: {"name":"Ali"}):','{}');if(raw===null)return;const values=JSON.parse(raw);const bytes=await fillPdfForm(state.sourceBytes,values);await applyBytes(bytes);notify('Form fields filled. Export to save.');}catch(e){notify(e.message||'Could not fill form fields.');}}
@@ -159,7 +176,7 @@ $('moveUpButton').addEventListener('click',()=>movePage(-1));$('moveDownButton')
 $('zoomIn').addEventListener('click',()=>zoom(.1));$('zoomOut').addEventListener('click',()=>zoom(-.1));$('fitButton').addEventListener('click',fit);
 $('searchButton').addEventListener('click',searchText);$('searchInput').addEventListener('keydown',e=>{if(e.key==='Enter')searchText();});
 $('addTextButton').addEventListener('click',addText);$('addMarkButton').addEventListener('click',addMark);$('highlightButton').addEventListener('click',()=>addShape('highlight'));$('rectangleButton').addEventListener('click',()=>addShape('rectangle'));$('lineButton').addEventListener('click',()=>addShape('line'));$('imageButton').addEventListener('click',()=>$('imageInput').click());$('imageInput').addEventListener('change',addImage);$('signatureButton').addEventListener('click',addSignature);$('watermarkButton').addEventListener('click',addWatermark);
-$('mergeButton').addEventListener('click',()=>$('mergeInput').click());$('mergeInput').addEventListener('change',mergePdfs);$('extractButton').addEventListener('click',extractPages);$('optimizeButton').addEventListener('click',optimize);$('metadataButton').addEventListener('click',editMetadata);$('formsButton').addEventListener('click',forms);
+$('mergeButton').addEventListener('click',()=>$('mergeInput').click());$('mergeInput').addEventListener('change',mergePdfs);$('extractButton').addEventListener('click',extractPages);$('enhanceButton').addEventListener('click',enhanceScan);$('optimizeButton').addEventListener('click',optimize);$('metadataButton').addEventListener('click',editMetadata);$('formsButton').addEventListener('click',forms);
 $('themeButton').addEventListener('click',()=>{state.dark=!state.dark;setTheme();});
 $('languageButton').addEventListener('click',()=>{const lang=setLanguage(getLanguage()==='en'?'ar':'en');$('languageButton').textContent=lang==='en'?'عربي':'English';updateTitle();renderThumbnails();});
 window.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='o'){e.preventDefault();openPdf();}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();exportPdf();}});
