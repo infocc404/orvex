@@ -8,7 +8,7 @@ import { t, setLanguage, getLanguage } from './i18n.js';
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('../../../node_modules/pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).href;
 const $ = id => document.getElementById(id);
-const state = { sourceBytes:null, pdf:null, pages:[], current:0, zoom:1, name:'', dark:localStorage.getItem('orvex-theme')==='dark', renderToken:0, viewport:null, pixelRatio:1, drawing:false, activeStroke:null, dirty:false };
+const state = { sourceBytes:null, pdf:null, pages:[], current:0, zoom:1, name:'', dark:localStorage.getItem('orvex-theme')==='dark', renderToken:0, viewport:null, pixelRatio:1, drawing:false, activeStroke:null, dirty:false, pendingPlacement:null };
 let recoveryTimer=null;
 const controls = ['saveButton','zoomOut','zoomIn','fitButton','rotateButton','addPageButton','deletePageButton','searchInput','searchButton','duplicatePageButton','moveUpButton','moveDownButton','addTextButton','addMarkButton','highlightButton','ellipseButton','penButton','imageButton','signatureButton','watermarkButton','mergeButton','extractButton','optimizeButton','enhanceButton','metadataButton','formsButton'];
 const canvas = $('pdfCanvas');
@@ -187,6 +187,21 @@ $('designForm').addEventListener('submit',async event=>{
 });
 async function addSignature(){openDesignDialog('signature');}
 async function addWatermark(){openDesignDialog('watermark');}
+$('designPickPosition').addEventListener('click',()=>{
+  const kind=$('designForm').dataset.kind,text=$('designText').value.trim();
+  if(!text)return;
+  state.pendingPlacement={kind,note:{type:'text',text,x:0,y:0,size:clamp(Number($('designSize').value)||28,8,120),color:$('designColor').value,font:$('designFont').value,opacity:clamp(Number($('designOpacity').value)/100,.1,1)}};
+  $('designDialog').close();
+  notify(t('clickPageToPlace'));
+});
+canvas.addEventListener('click',async event=>{
+  if(!state.pendingPlacement||!state.pages.length)return;
+  const [x,y]=canvasPdfPoint(event),pending=state.pendingPlacement;state.pendingPlacement=null;
+  const note={...pending.note,x,y};
+  if(pending.kind==='watermark'){for(const page of state.pages)page.annotations.push({...note});}
+  else currentPage().annotations.push(note);
+  await renderCurrent();scheduleRecovery();notify(pending.kind==='watermark'?t('watermarkApplied'):t('signatureApplied'));
+});
 
 async function mergePdfs(){
   const files=$('mergeInput').files;if(!files||files.length<2){notify('Choose at least two PDF files.');return;}
