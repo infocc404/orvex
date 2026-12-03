@@ -37,6 +37,13 @@ fn valid_pdf(bytes: &[u8]) -> bool {
     bytes.len() >= 5 && bytes.len() <= MAX_PDF_BYTES && &bytes[..5] == b"%PDF-"
 }
 
+fn replace_file(source: &PathBuf, target: &PathBuf) -> Result<(), String> {
+    if target.exists() {
+        fs::remove_file(target).map_err(|e| e.to_string())?;
+    }
+    fs::rename(source, target).map_err(|e| e.to_string())
+}
+
 fn recovery_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
@@ -86,7 +93,7 @@ fn save_pdf(payload: PdfPayload) -> Result<SaveResult, String> {
     }
     let temp = path.with_extension("pdf.orvex-tmp");
     fs::write(&temp, &payload.bytes).map_err(|e| e.to_string())?;
-    fs::rename(&temp, &path).map_err(|e| e.to_string())?;
+    replace_file(&temp, &path)?;
     Ok(SaveResult { canceled: false })
 }
 
