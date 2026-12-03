@@ -1,42 +1,47 @@
 # ORVEX
 
-**Offline-first PDF workspace.** ORVEX is being rebuilt from the supplied Tech N0 project as a clean, secure, lightweight desktop application. Core document work is local; cloud features are optional and will never be required to open or save a PDF.
+**Offline-first PDF workspace for Windows, macOS and Linux.** ORVEX keeps document work on the device. Opening, viewing, page organization, annotation and export do not require an account or an internet connection.
 
-## Current baseline (0.1.0)
+## Implemented local tools
 
-- Open and render PDF files locally with PDF.js.
-- Export using pdf-lib by copying original pages rather than converting every page to a bitmap.
-- Add blank pages, delete pages, rotate pages, zoom, thumbnails, and search extracted page text.
-- English and Arabic UI with RTL support; light and dark themes.
-- Electron sandbox, context isolation, disabled Node integration, restrictive CSP, sender-checked IPC, PDF type/size checks, and atomic file writes.
-- Windows NSIS/portable, macOS DMG/ZIP, and Linux AppImage/deb build targets are defined. Only Windows packaging is planned for first verification.
+- Open and render local PDF files with PDF.js.
+- Page thumbnails, page navigation, text search, zoom and fit-to-width.
+- Add blank pages, delete, duplicate, rotate and reorder pages.
+- Merge multiple PDF files and extract selected page ranges into a new PDF.
+- Add text notes, grade/mark labels, typed signatures, highlights, rectangles, lines and watermarks.
+- Insert PNG/JPEG images into pages.
+- Edit PDF title and author metadata.
+- Inspect and fill supported interactive PDF form fields.
+- Optimize the PDF object structure when exporting.
+- Local crash recovery: ORVEX saves a recovery copy in the app's private user-data folder after edits and offers to restore it on next launch.
+- Arabic/English interface, RTL layout and light/dark themes.
 
-## Requirements
+Text annotations are rendered locally to an image when exporting so Arabic glyphs can be included without a network font service. Original page content remains vector/text wherever pdf-lib can copy it; only the new text annotations and inserted images are raster images.
 
-- Node.js 22 LTS or newer (Electron 45 embeds Node 24).
-- npm 10 or newer.
+## Build and verify
 
-## Development
+Requirements: Node.js 22+ and npm 10+.
 
-```bash
-npm install
-npm run dev
-```
+Commands: `npm ci`, `npm run dev`, `npm run check`, `npm run build:win`.
 
-## Tests and builds
+Windows CI produces an NSIS installer and a portable executable as workflow artifacts. The project also defines macOS DMG/ZIP and Linux AppImage/DEB targets, but those targets have not yet been verified on their respective operating systems.
 
-```bash
-npm test
-npm run check
-npm run build:win
-```
+## Not implemented yet
 
-The PDF.js and pdf-lib dependencies are pinned. The CI workflow installs the exact top-level versions and validates the app. A generated lockfile should be committed after the first online dependency resolution. Do not commit `node_modules`, build outputs, credentials, `.env` files, or service-role/secret keys.
+- OCR and handwriting recognition (planned as a separate offline engine; no cloud AI is required).
+- Scan enhancement / denoise / deskew with a real image-processing pipeline.
+- Editing arbitrary text already embedded in a PDF page. This requires reconstruction of the page content and is not equivalent to adding a text annotation.
+- Password encryption/decryption and permissions. pdf-lib does not provide PDF encryption; do not rely on metadata or UI locks as document security.
+- Full undo/redo history and advanced batch processing.
+- Supabase account sign-in, encrypted opt-in cloud backup/sync, and multi-device restore.
+- Android app, signing/notarization, and automatic updates.
 
-## Scope and limitations
-
-This is the first functional baseline, not a claim that all planned product features are complete. Existing page content is preserved through PDF page copying where supported by pdf-lib. Editing arbitrary text already embedded in a PDF, OCR, handwriting recognition, AI, account authentication, encrypted cloud sync, Android packaging, signing/notarization, and automatic updates are not implemented yet. Cloud features must remain optional and separate from local PDF operations.
+AI is deliberately not part of the current offline core and remains the final optional phase. The app must stay useful when completely disconnected.
 
 ## Security
 
-Never put Supabase `service_role` or secret API keys in renderer code, public repository files, or client-side environment variables. Authorization must use trusted server-side data and RLS; user-editable metadata must not grant roles.
+- Electron renderer runs with Node integration disabled, context isolation and sandbox enabled.
+- Renderer Content Security Policy blocks network connections.
+- IPC calls validate the sender and validate PDF type and size.
+- Recovery files are local, private to the OS user account, and are not encrypted by ORVEX.
+- Never commit Supabase service-role or secret keys, credentials, `.env` files, `node_modules`, or build outputs.
