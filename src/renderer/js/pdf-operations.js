@@ -1,4 +1,4 @@
-import { PDFDocument, StandardFonts, rgb, degrees } from 'pdf-lib';
+import { PDFDocument, StandardFonts, rgb, degrees } from '../../../node_modules/pdf-lib/dist/pdf-lib.esm.js';
 
 const MAX_PAGES = 2000;
 const validIndex = (index, count) => Number.isInteger(index) && index >= 0 && index < count;
