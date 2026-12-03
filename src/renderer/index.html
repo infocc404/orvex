@@ -6,12 +6,13 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; worker-src 'self' blob:; connect-src 'self' https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="color-scheme" content="light dark">
   <title>ORVEX — PDF Workspace</title>
+  <link rel="icon" type="image/svg+xml" href="assets/orvex-logo.svg">
   <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
   <div class="app-shell">
     <header class="topbar">
-      <a class="brand" href="#home" aria-label="ORVEX home"><span class="brand-mark">O</span><span>ORVEX</span></a>
+      <a class="brand" href="#home" aria-label="ORVEX home"><img class="brand-mark-image" src="assets/orvex-logo.svg" alt=""><span>ORVEX</span></a>
       <div class="document-title" id="documentTitle">Your document workspace</div>
       <div class="top-actions">
         <button class="icon-button" id="languageButton" title="Switch language" aria-label="Switch language">عربي</button>
@@ -29,7 +30,7 @@
 
     <main class="home-screen" id="homeScreen">
       <section class="home-hero">
-        <div class="home-orbit"><span>O</span><i></i><b></b></div>
+        <div class="home-orbit"><img src="assets/orvex-logo.svg" alt="ORVEX logo"><i></i><b></b></div>
         <p class="eyebrow">YOUR DOCUMENTS. YOUR CONTROL.</p>
         <h1 data-i18n="homeTitle">Make every document feel effortless.</h1>
         <p class="home-copy" data-i18n="homeCopy">A focused space to scan, organize, annotate and prepare PDFs — with your files staying on your device.</p>
@@ -102,7 +103,7 @@
         </div>
         <div class="canvas-scroll" id="canvasScroll">
           <section class="welcome" id="welcome">
-            <div class="welcome-orbit"><div class="orbit-ring"></div><div class="orbit-core">O</div><span class="orbit-dot dot-a"></span><span class="orbit-dot dot-b"></span><span class="orbit-dot dot-c"></span></div>
+            <div class="welcome-orbit"><div class="orbit-ring"></div><img class="orbit-core-image" src="assets/orvex-logo.svg" alt="ORVEX logo"><span class="orbit-dot dot-a"></span><span class="orbit-dot dot-b"></span><span class="orbit-dot dot-c"></span></div>
             <p class="eyebrow">DOCUMENTS, REFINED.</p>
             <h1 data-i18n="welcomeTitle">A calmer way to work with PDFs.</h1>
             <p class="welcome-copy" data-i18n="welcomeCopy">Open, organize, review and export your documents. Your files stay on your device unless you choose otherwise.</p>
