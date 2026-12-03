@@ -19,7 +19,8 @@
 ## Phase 2 — offline document tools
 
 - [ ] OCR and handwriting recognition using locally bundled language models (Arabic and English).
-- [ ] Scan enhancement with preview, non-destructive settings and export.
+- [x] Brightness/contrast enhancement for selected scanned pages with an explicit rasterization warning.
+- [ ] Advanced scan cleanup (denoise, deskew and perspective correction).
 - [ ] Split into multiple files, batch conversion and image export.
 - [ ] Password protection/decryption using a maintained native PDF engine.
 - [ ] More form controls, digital signatures and accessibility checks.
