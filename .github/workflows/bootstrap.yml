@@ -140,7 +140,7 @@ jobs:
           $graphics.Dispose()
           $bitmap.Dispose()
           $stream.Dispose()
-      - name: Build signed-official ORVEX installer
+      - name: Build ORVEX release installer
         run: cargo tauri build
       - name: Publish installer to GitHub Releases
         uses: softprops/action-gh-release@v2
