@@ -82,6 +82,50 @@ function registerIpc() {
     return { canceled: false, path: target };
   });
 
+  ipcMain.handle('orvex:save-recovery', async (event, payload) => {
+    assertTrusted(event);
+    if (!payload || typeof payload.name !== 'string' || !(payload.bytes instanceof Uint8Array)) throw new Error('Invalid recovery payload.');
+    if (payload.bytes.byteLength < 5 || payload.bytes.byteLength > MAX_PDF_BYTES || String.fromCharCode(...payload.bytes.subarray(0, 5)) !== '%PDF-') throw new Error('Invalid recovery PDF.');
+    const directory = app.getPath('userData');
+    await fs.mkdir(directory, { recursive: true });
+    const pdfTemp = path.join(directory, 'recovery.pdf.tmp');
+    const metaTemp = path.join(directory, 'recovery.json.tmp');
+    await fs.writeFile(pdfTemp, payload.bytes);
+    await fs.writeFile(metaTemp, JSON.stringify({ name: path.basename(payload.name).slice(0, 255), savedAt: new Date().toISOString() }));
+    await fs.rename(pdfTemp, path.join(directory, 'recovery.pdf'));
+    await fs.rename(metaTemp, path.join(directory, 'recovery.json'));
+    return { saved: true };
+  });
+
+  ipcMain.handle('orvex:load-recovery', async (event) => {
+    assertTrusted(event);
+    try {
+      const directory = app.getPath('userData');
+      const [bytes, meta] = await Promise.all([
+        fs.readFile(path.join(directory, 'recovery.pdf')),
+        fs.readFile(path.join(directory, 'recovery.json'), 'utf8')
+      ]);
+      if (bytes.byteLength < 5 || bytes.byteLength > MAX_PDF_BYTES || bytes.subarray(0, 5).toString('ascii') !== '%PDF-') return null;
+      const details = JSON.parse(meta);
+      return { name: typeof details.name === 'string' ? details.name : 'Recovered document.pdf', savedAt: details.savedAt, bytes: new Uint8Array(bytes) };
+    } catch (error) {
+      if (error.code !== 'ENOENT') console.error('Recovery read failed:', error);
+      return null;
+    }
+  });
+
+  ipcMain.handle('orvex:clear-recovery', async (event) => {
+    assertTrusted(event);
+    const directory = app.getPath('userData');
+    await Promise.all([
+      fs.rm(path.join(directory, 'recovery.pdf'), { force: true }),
+      fs.rm(path.join(directory, 'recovery.json'), { force: true }),
+      fs.rm(path.join(directory, 'recovery.pdf.tmp'), { force: true }),
+      fs.rm(path.join(directory, 'recovery.json.tmp'), { force: true })
+    ]);
+    return { cleared: true };
+  });
+
   ipcMain.handle('orvex:app-info', (event) => {
     assertTrusted(event);
     return { version: app.getVersion(), platform: process.platform };
