@@ -70,7 +70,7 @@ async function renderCurrent(){
 
 async function drawPageAnnotations(item,viewport,ratio=1,scale=1){
   ctx.save();ctx.setTransform(ratio,0,0,ratio,0,0);ctx.textBaseline='alphabetic';
-  const point=(x,y)=>viewport?viewport.convertToViewportPoint(x,y):[x*scale,canvas.height/ratio-y*scale];
+  const point=(x,y)=>viewport?viewport.convertToViewportPoint(x,y):[x*(canvas.clientWidth/612),canvas.clientHeight-y*(canvas.clientHeight/792)];
   for(const note of item.annotations||[]){
     const [x,y]=point(note.x,note.y);
     if(note.type==='text'){ctx.fillStyle=note.color||'#222';ctx.font=`${(note.size||16)*scale}px Arial`;ctx.fillText(note.text,x,y);}
@@ -141,11 +141,11 @@ async function searchText(){const query=$('searchInput').value.trim().toLocaleLo
 function canvasPdfPoint(event){
   const rect=canvas.getBoundingClientRect();const x=event.clientX-rect.left,y=event.clientY-rect.top;
   if(state.viewport)return state.viewport.convertToPdfPoint(x,y);
-  return [x/state.zoom,(canvas.clientHeight-y)/state.zoom];
+  return [x/(canvas.clientWidth/612),(canvas.clientHeight-y)/(canvas.clientHeight/792)];
 }
 function drawStrokePreview(points){
   if(points.length<2)return;ctx.save();ctx.setTransform(state.pixelRatio,0,0,state.pixelRatio,0,0);ctx.strokeStyle='#2563eb';ctx.lineWidth=2;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();
-  points.forEach((p,i)=>{const v=state.viewport?state.viewport.convertToViewportPoint(p.x,p.y):[p.x*state.zoom,canvas.clientHeight-p.y*state.zoom];if(i===0)ctx.moveTo(v[0],v[1]);else ctx.lineTo(v[0],v[1]);});ctx.stroke();ctx.restore();
+  points.forEach((p,i)=>{const v=state.viewport?state.viewport.convertToViewportPoint(p.x,p.y):[p.x*(canvas.clientWidth/612),canvas.clientHeight-p.y*(canvas.clientHeight/792)];if(i===0)ctx.moveTo(v[0],v[1]);else ctx.lineTo(v[0],v[1]);});ctx.stroke();ctx.restore();
 }
 canvas.addEventListener('pointerdown',event=>{if(!state.drawing||!state.pages.length)return;event.preventDefault();const [x,y]=canvasPdfPoint(event);state.activeStroke={type:'stroke',points:[{x,y}],color:'#2563eb',thickness:2};canvas.setPointerCapture(event.pointerId);});
 canvas.addEventListener('pointermove',event=>{if(!state.activeStroke)return;const [x,y]=canvasPdfPoint(event);state.activeStroke.points.push({x,y});drawStrokePreview(state.activeStroke.points);});
