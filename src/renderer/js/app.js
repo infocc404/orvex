@@ -261,6 +261,12 @@ function renderToolCatalog(){
   const grid=$('toolCatalogGrid'),filters=$('toolCatalogFilters'),search=$('toolCatalogSearch');
   if(!grid||!filters||!search)return;
   const ar=getLanguage()==='ar',lang=ar?'ar':'en',query=search.value.trim().toLocaleLowerCase();
+  $('toolCatalogTitle').textContent=ar?'استكشف أدوات PDF':'Explore PDF tools';
+  $('toolCatalogTitle').nextElementSibling.textContent=ar?'دليل واضح للأدوات المتاحة والميزات المخطط لها.':'A clear directory of available tools and planned capabilities.';
+  $('toolCatalogTitle').parentElement.querySelector('.eyebrow').textContent=ar?'صندوق أدوات PDFORA · مكيّف مع ORVEX':'PDFORA TOOLBOX · ADAPTED FOR ORVEX';
+  search.placeholder=ar?'ابحث عن أداة…':'Search tools…';
+  search.setAttribute('aria-label',ar?'ابحث عن أدوات PDF':'Search PDF tools');
+  filters.setAttribute('aria-label',ar?'تصفية الأدوات حسب الفئة':'Filter tools by category');
   filters.replaceChildren();
   for(const category of TOOL_CATEGORIES){
     const button=document.createElement('button');button.type='button';button.className='catalog-filter';
@@ -311,7 +317,8 @@ async function runCatalogTool(id){
     default: break;
   }
 }
-\n$('openButton').addEventListener('click',openPdf);$('welcomeOpen').addEventListener('click',openPdf);
+
+$('openButton').addEventListener('click',openPdf);$('welcomeOpen').addEventListener('click',openPdf);
 $('homeOpen').addEventListener('click',openPdf);$('homeOpenCard').addEventListener('click',openPdf);$('homeMerge').addEventListener('click',()=>$('mergeInput').click());$('homeMergeCard').addEventListener('click',()=>$('mergeInput').click());$('homeExtractCard').addEventListener('click',async()=>{await openPdf();if(state.pdf)await extractPages();});$('homeScanCard').addEventListener('click',()=>scannerEditor.open());$('scanButton').addEventListener('click',()=>scannerEditor.open());
 async function returnHome(){
   if(state.dirty){
@@ -331,7 +338,7 @@ $('searchButton').addEventListener('click',searchText);$('searchInput').addEvent
 $('addTextButton').addEventListener('click',addText);$('addMarkButton').addEventListener('click',addMark);$('highlightButton').addEventListener('click',()=>addShape('highlight'));$('ellipseButton').addEventListener('click',()=>addShape('ellipse'));$('penButton').addEventListener('click',()=>{state.drawing=!state.drawing;canvas.style.cursor=state.drawing?'crosshair':'default';$('penButton').classList.toggle('active',state.drawing);notify(state.drawing?'Freehand pen enabled. Draw on the page.':'Freehand pen disabled.');});$('rectangleButton').addEventListener('click',()=>addShape('rectangle'));$('lineButton').addEventListener('click',()=>addShape('line'));$('imageButton').addEventListener('click',()=>$('imageInput').click());$('imageInput').addEventListener('change',addImage);$('signatureButton').addEventListener('click',addSignature);$('watermarkButton').addEventListener('click',addWatermark);
 $('mergeButton').addEventListener('click',()=>$('mergeInput').click());$('mergeInput').addEventListener('change',mergePdfs);$('extractButton').addEventListener('click',extractPages);$('enhanceButton').addEventListener('click',enhanceScan);$('optimizeButton').addEventListener('click',optimize);$('metadataButton').addEventListener('click',editMetadata);$('formsButton').addEventListener('click',forms);
 $('themeButton').addEventListener('click',()=>{state.dark=!state.dark;setTheme();});
-$('languageButton').addEventListener('click',()=>{const lang=setLanguage(getLanguage()==='en'?'ar':'en');$('languageButton').textContent=lang==='en'?'عربي':'English';updateTitle();renderThumbnails();});
+$('languageButton').addEventListener('click',()=>{const lang=setLanguage(getLanguage()==='en'?'ar':'en');$('languageButton').textContent=lang==='en'?'عربي':'English';updateTitle();renderThumbnails();renderToolCatalog();});
 window.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='o'){e.preventDefault();openPdf();}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();exportPdf();}});
 setTheme();setLanguage(getLanguage());renderToolCatalog();$('workspace').hidden=true;$('homeScreen').hidden=false;$('homeButton').hidden=true;$('openButton').hidden=true;$('documentTitle').textContent='ORVEX · PDF Studio';
 window.orvex.loadRecovery().then(async recovery=>{
