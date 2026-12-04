@@ -26,7 +26,7 @@ This document records the migration of useful PDFora concepts into ORVEX's exist
 | Signature | Existing typed signature only | Limited |
 | Find & Replace | Search only; replacing existing PDF text is not supported | Limited |
 | PDF forms | Existing discovery and supported interactive field filling | Limited |
-| OCR, Office conversion, page numbering, web capture, page crop, password security, print, cloud, secure sharing, page resizing and batch processing | Catalog entries only; no fake actions are exposed | Planned |
+| PDF to images | PDF.js local rendering to PNG/JPEG; multi-page output is a ZIP archive | Available |\n| Printed Arabic/English OCR | Tesseract.js on-demand runtime, local recognition, low-confidence review list and editable TXT export | Limited; searchable PDF and handwriting remain future work |\n| Office conversion, page numbering, web capture, page crop, password security, print, cloud, secure sharing, page resizing and batch processing | Catalog entries only; no fake actions are exposed | Planned |
 
 ## What was intentionally excluded
 
