@@ -7,12 +7,14 @@ import {
 import { t, setLanguage, getLanguage } from './i18n.js';
 import { initScannerEditor, fitImageSize } from './scanner-editor.js';
 import { TOOL_CATALOG, TOOL_CATEGORIES, TOOL_STATUS_LABELS } from './tool-catalog.js';
+import { renderPdfPagesToImages } from './pdf-image-export.js';
+import { createZipArchive } from './zip-archive.js';
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('../../../node_modules/pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).href;
 const $ = id => document.getElementById(id);
 const state = { sourceBytes:null, pdf:null, pages:[], current:0, zoom:1, name:'', dark:localStorage.getItem('orvex-theme')==='dark', renderToken:0, viewport:null, pixelRatio:1, drawing:false, activeStroke:null, dirty:false, pendingPlacement:null };
 let recoveryTimer=null;
-const controls = ['saveButton','zoomOut','zoomIn','fitButton','rotateButton','addPageButton','deletePageButton','searchInput','searchButton','duplicatePageButton','moveUpButton','moveDownButton','addTextButton','addMarkButton','highlightButton','rectangleButton','ellipseButton','penButton','lineButton','imageButton','signatureButton','watermarkButton','mergeButton','extractButton','optimizeButton','enhanceButton','metadataButton','formsButton'];
+const controls = ['saveButton','zoomOut','zoomIn','fitButton','rotateButton','addPageButton','deletePageButton','searchInput','searchButton','duplicatePageButton','moveUpButton','moveDownButton','addTextButton','addMarkButton','highlightButton','rectangleButton','ellipseButton','penButton','lineButton','imageButton','signatureButton','watermarkButton','mergeButton','extractButton','optimizeButton','enhanceButton','metadataButton','formsButton','exportImagesButton','ocrButton'];
 const canvas = $('pdfCanvas');
 const ctx = canvas.getContext('2d', { alpha:false });
 let activeToolCategory='all';
@@ -257,6 +259,142 @@ async function editMetadata(){const title=askText('Document title:',state.name);
 async function forms(){try{const changed=state.pages.length!==state.pdf.numPages||state.pages.some((p,i)=>p.blank||p.sourceIndex!==i||p.rotation||(p.annotations?.length)||(p.images?.length));if(changed){notify('Export page edits before filling form fields.');return;}const fields=await listPdfFormFields(state.sourceBytes);if(!fields.length){notify('No interactive form fields were found in this PDF.');return;}const summary=fields.map(f=>f.name+' ('+f.type+')').join('\n');const raw=askText('Form fields found:\n'+summary+'\n\nEnter values as JSON (example: {"name":"Ali"}):','{}');if(raw===null)return;const values=JSON.parse(raw);const bytes=await fillPdfForm(state.sourceBytes,values);await applyBytes(bytes);notify('Form fields filled. Export to save.');}catch(e){notify(e.message||'Could not fill form fields.');}}
 
 
+
+function ensureOpenDocument(){if(state.pdf)return Promise.resolve(true);return openPdf().then(()=>Boolean(state.pdf));}
+async function openImageExport(){
+  if(!await ensureOpenDocument())return;
+  $('imageExportProgress').textContent=getLanguage()==='ar'?'سيتم إنشاء الصور محلياً. تحفظ الصفحات المتعددة في ملف ZIP واحد.':'Images are rendered locally. Multiple pages are saved in one ZIP file.';
+  $('imageExportDialog').showModal();
+}
+async function performImageExport(){
+  const button=$('imageExportStart'),progress=$('imageExportProgress');
+  button.disabled=true;
+  try{
+    const bytes=await buildPdfBytes();
+    const scope=$('imageScope').value,format=$('imageFormat').value;
+    const files=await renderPdfPagesToImages(bytes,{
+      format,scale:Number($('imageScale').value),quality:Number($('imageQuality').value),
+      currentPage:scope==='current'?state.current:null
+    },info=>{
+      progress.textContent=(getLanguage()==='ar'?'تجهيز الصفحة ':'Rendering page ')+info.page+' ('+info.completed+'/'+info.total+')';
+    });
+    const base=(state.name||'ORVEX-document').replace(/\.pdf$/i,'').replace(/[^\p{L}\p{N}_-]+/gu,'-').slice(0,80)||'ORVEX-document';
+    let result;
+    if(files.length===1){
+      result=await window.orvex.saveImage({name:base+'-'+files[0].name,mimeType:files[0].mimeType,bytes:files[0].bytes});
+    }else{
+      const archive=createZipArchive(files);
+      result=await window.orvex.saveImageZip({name:base+'-images.zip',bytes:archive});
+    }
+    if(!result.canceled){$('imageExportDialog').close();notify(getLanguage()==='ar'?'تم تصدير الصور بنجاح.':'Page images exported successfully.');}
+  }catch(error){console.error(error);progress.textContent=error.message||'Image export failed.';notify(error.message||'Image export failed.');}
+  finally{button.disabled=false;}
+}
+let ocrScriptPromise=null;
+async function loadOcrRuntime(){
+  if(window.Tesseract?.createWorker)return window.Tesseract;
+  if(!ocrScriptPromise){
+    ocrScriptPromise=new Promise((resolve,reject)=>{
+      const script=document.createElement('script');
+      script.src='https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js';
+      script.onload=()=>window.Tesseract?.createWorker?resolve(window.Tesseract):reject(new Error('The OCR runtime did not initialize.'));
+      script.onerror=()=>{ocrScriptPromise=null;reject(new Error('Could not download the OCR engine. Connect to the internet and try again.'));};
+      document.head.append(script);
+    });
+  }
+  return ocrScriptPromise;
+}
+function collectLowConfidenceWords(data){
+  const found=[],seen=new Set();
+  const visit=value=>{
+    if(!value||typeof value!=='object')return;
+    if(Array.isArray(value)){value.forEach(visit);return;}
+    if(typeof value.text==='string'&&Number.isFinite(value.confidence)&&value.text.trim()&&value.bbox){
+      const key=value.text+'|'+value.confidence+'|'+JSON.stringify(value.bbox);
+      if(!seen.has(key)){seen.add(key);found.push({text:value.text.trim(),confidence:Math.round(value.confidence)});}
+      return;
+    }
+    for(const child of Object.values(value))if(child&&typeof child==='object')visit(child);
+  };
+  visit(data.blocks||data.words||[]);
+  return found.filter(word=>word.confidence<65);
+}
+async function openOcr(){
+  if(!await ensureOpenDocument())return;
+  $('ocrText').value='';$('ocrSave').disabled=true;
+  $('ocrWarnings').replaceChildren();
+  const empty=document.createElement('li');empty.textContent=getLanguage()==='ar'?'لا توجد نتائج بعد.':'No results yet.';$('ocrWarnings').append(empty);
+  $('ocrProgress').textContent=getLanguage()==='ar'?'سيتم تنزيل محرك OCR وبيانات اللغة عند البدء فقط. يبقى مستندك على جهازك.':'The OCR engine and language data are downloaded only when you start. Your document stays on this device.';
+  $('ocrDialog').showModal();
+}
+async function runOcr(){
+  const runButton=$('ocrRun'),progress=$('ocrProgress'),textArea=$('ocrText'),warnings=$('ocrWarnings');
+  runButton.disabled=true;$('ocrSave').disabled=true;textArea.value='';warnings.replaceChildren();
+  let worker=null,documentProxy=null;
+  try{
+    progress.textContent=getLanguage()==='ar'?'تحميل محرك التعرف وبيانات اللغة…':'Loading OCR engine and language data…';
+    const Tesseract=await loadOcrRuntime();
+    const language=$('ocrLanguage').value;
+    worker=await Tesseract.createWorker(language,1,{
+      workerPath:'https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/worker.min.js',
+      corePath:'https://cdn.jsdelivr.net/npm/tesseract.js-core@7.0.0',
+      langPath:'https://tessdata.projectnaptha.com/4.0.0',
+      cacheMethod:'write',
+      logger:message=>{
+        if(message.status==='loading tesseract core')progress.textContent=(getLanguage()==='ar'?'تحميل محرك OCR: ':'Loading OCR core: ')+Math.round((message.progress||0)*100)+'%';
+        else if(message.status==='loading language traineddata')progress.textContent=(getLanguage()==='ar'?'تحميل بيانات اللغة: ':'Downloading language data: ')+Math.round((message.progress||0)*100)+'%';
+      }
+    });
+    const source=await buildPdfBytes();
+    documentProxy=await pdfjs.getDocument({data:source.slice()}).promise;
+    const indexes=$('ocrScope').value==='current'?[state.current]:Array.from({length:documentProxy.numPages},(_,i)=>i);
+    if(indexes.length>100)throw new Error('OCR is limited to 100 pages per batch. Select the current page or split the document.');
+    const results=[],uncertain=[];
+    for(let i=0;i<indexes.length;i++){
+      const pageNumber=indexes[i]+1,page=await documentProxy.getPage(pageNumber);
+      const viewport=page.getViewport({scale:2});
+      if(viewport.width*viewport.height>24_000_000)throw new Error('This page is too large for OCR. Reduce the scan resolution first.');
+      const canvas=document.createElement('canvas');canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+      const context=canvas.getContext('2d',{alpha:false});
+      context.fillStyle='#fff';context.fillRect(0,0,canvas.width,canvas.height);
+      await page.render({canvasContext:context,viewport,background:'#fff'}).promise;
+      progress.textContent=(getLanguage()==='ar'?'التعرف على الصفحة ':'Recognizing page ')+pageNumber+' ('+(i+1)+'/'+indexes.length+')';
+      const recognition=await worker.recognize(canvas,{}, {blocks:true});
+      results.push(indexes.length>1?'--- '+(getLanguage()==='ar'?'الصفحة ':'Page ')+pageNumber+' ---\n'+recognition.data.text:recognition.data.text);
+      for(const word of collectLowConfidenceWords(recognition.data))uncertain.push({page:pageNumber,...word});
+      canvas.width=1;canvas.height=1;
+    }
+    textArea.value=results.join('\n\n');
+    if(uncertain.length){
+      for(const item of uncertain.slice(0,150)){
+        const li=document.createElement('li');
+        li.textContent=(getLanguage()==='ar'?'صفحة ':'Page ')+item.page+' · '+item.text+' ('+item.confidence+'%)';
+        warnings.append(li);
+      }
+      if(uncertain.length>150){const more=document.createElement('li');more.textContent='+'+(uncertain.length-150)+' more';warnings.append(more);}
+    }else{
+      const li=document.createElement('li');li.textContent=getLanguage()==='ar'?'لم يحدد المحرك كلمات منخفضة الثقة. راجع النص مع ذلك.':'No low-confidence words were flagged. Please still review the text.';warnings.append(li);
+    }
+    $('ocrSave').disabled=!textArea.value.trim();
+    progress.textContent=(getLanguage()==='ar'?'اكتمل التعرف. الكلمات الحمراء تحتاج إلى مراجعة.':'Recognition complete. Review the red low-confidence words before saving.')+' '+(getLanguage()==='ar'?'الصفحات: ':'Pages: ')+indexes.length;
+  }catch(error){
+    console.error(error);progress.textContent=error.message||'OCR failed.';
+    notify(error.message||'OCR failed.');
+  }finally{
+    if(documentProxy)await documentProxy.destroy().catch(()=>{});
+    if(worker)await worker.terminate().catch(()=>{});
+    runButton.disabled=false;
+  }
+}
+async function saveOcrText(){
+  const text=$('ocrText').value;
+  if(!text.trim())return;
+  try{
+    const result=await window.orvex.saveText({name:state.name||'ORVEX-document.pdf',text});
+    if(!result.canceled)notify(getLanguage()==='ar'?'تم حفظ النص المستخرج.':'Recognized text saved.');
+  }catch(error){notify(error.message||'Could not save recognized text.');}
+}
+
 function renderToolCatalog(){
   const grid=$('toolCatalogGrid'),filters=$('toolCatalogFilters'),search=$('toolCatalogSearch');
   if(!grid||!filters||!search)return;
@@ -308,6 +446,8 @@ async function runCatalogTool(id){
     case 'rotate': if(await ensureDocument())await rotatePage();break;
     case 'optimize': if(await ensureDocument())await optimize();break;
     case 'scan': scannerEditor.open();break;
+    case 'export-images': await openImageExport();break;
+    case 'ocr': await openOcr();break;
     case 'edit': if(await ensureDocument())notify(ar?'يمكنك استخدام أدوات التعليق والرسم وإدراج الصور في شريط التحرير.':'Use the annotation, drawing and image tools in the editing toolbar.');break;
     case 'watermark': if(await ensureDocument())addWatermark();break;
     case 'reorder': if(await ensureDocument())notify(ar?'استخدم أزرار تحريك الصفحة للأعلى والأسفل في شريط الأدوات.':'Use the Move Up and Move Down controls to reorder pages.');break;
@@ -331,6 +471,10 @@ async function returnHome(){
 }
 $('homeButton').addEventListener('click',returnHome);
 $('toolCatalogSearch').addEventListener('input',renderToolCatalog);
+$('exportImagesButton').addEventListener('click',openImageExport);$('ocrButton').addEventListener('click',openOcr);
+$('imageExportClose').addEventListener('click',()=>$('imageExportDialog').close());$('imageExportCancel').addEventListener('click',()=>$('imageExportDialog').close());
+$('imageExportStart').addEventListener('click',performImageExport);$('imageFormat').addEventListener('change',()=>{$('imageQualityWrap').hidden=$('imageFormat').value!=='jpeg';});
+$('ocrClose').addEventListener('click',()=>$('ocrDialog').close());$('ocrCancel').addEventListener('click',()=>$('ocrDialog').close());$('ocrRun').addEventListener('click',runOcr);$('ocrSave').addEventListener('click',saveOcrText);
 $('saveButton').addEventListener('click',()=>exportPdf());
 $('rotateButton').addEventListener('click',rotatePage);$('addPageButton').addEventListener('click',addPage);$('deletePageButton').addEventListener('click',deletePage);$('duplicatePageButton').addEventListener('click',duplicatePage);
 $('moveUpButton').addEventListener('click',()=>movePage(-1));$('moveDownButton').addEventListener('click',()=>movePage(1));
