@@ -2,8 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TOOL_CATALOG, TOOL_CATEGORIES, TOOL_STATUS_LABELS } from '../src/renderer/js/tool-catalog.js';
 
-test('PDFora catalog concepts are represented without duplicate IDs', () => {
-  assert.equal(TOOL_CATALOG.length, 30);
+test('PDFora's 30 tools plus ORVEX's native open tool are represented', () => {
+  assert.equal(TOOL_CATALOG.length, 31);
+  assert.equal(TOOL_CATALOG.filter(tool => tool.id !== 'open').length, 30);
   assert.equal(new Set(TOOL_CATALOG.map(tool => tool.id)).size, 30);
 });
 
