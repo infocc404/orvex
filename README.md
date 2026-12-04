@@ -13,7 +13,9 @@
 - Capture a document from a connected camera or import an image, then rotate, crop, adjust brightness/contrast, and apply grayscale or black-and-white processing before adding it as a PDF page.
 - Edit PDF title and author metadata.
 - Inspect and fill supported interactive PDF form fields.
-- Optimize the PDF object structure when exporting.\n- Export the current PDF page or all pages as PNG/JPEG images at 1×, 2× or 3× scale; multi-page exports are packaged locally into a ZIP archive.\n- Printed Arabic and English OCR using Tesseract.js on demand. Recognition runs locally after the OCR engine/language data are downloaded, flags low-confidence words for review, allows text correction and exports UTF-8 TXT.
+- Optimize the PDF object structure when exporting.
+- Export the current PDF page or all pages as PNG/JPEG images at 1×, 2× or 3× scale; multi-page exports are packaged locally into a ZIP archive.
+- Printed Arabic and English OCR using Tesseract.js on demand. Recognition runs locally after the OCR engine/language data are downloaded, flags low-confidence words for review, allows text correction and exports UTF-8 TXT.
 - Enhance scanned pages with local brightness/contrast controls; the selected page is explicitly rasterized and the app warns that text selection/search will be lost.
 - Local crash recovery: ORVEX saves a recovery copy in the app's private user-data folder after edits and offers to restore it on next launch.
 - Arabic/English interface, RTL layout and light/dark themes.
@@ -30,9 +32,9 @@ Windows CI produces an NSIS installer and a portable executable as workflow arti
 
 ## Not implemented yet
 
-- Handwriting recognition (separate optional model/runtime; not implemented in this stage).
 - Automatic paper-edge detection, draggable corner correction, perspective correction, denoise and deskew.
-- Searchable PDF text-layer export with a correctly embedded Arabic font; OCR currently exports reviewed TXT only.\n- Handwriting OCR. Printed OCR does not claim to recognize handwriting.
+- Searchable PDF text-layer export with a correctly embedded Arabic font; OCR currently exports reviewed TXT only.
+- Handwriting OCR. Printed OCR does not claim to recognize handwriting.
 - A dedicated Android application; the Electron desktop app is not an Android APK.
 - Editing arbitrary text already embedded in a PDF page. This requires reconstruction of the page content and is not equivalent to adding a text annotation.
 - Password encryption/decryption and permissions. pdf-lib does not provide PDF encryption; do not rely on metadata or UI locks as document security.
@@ -40,7 +42,7 @@ Windows CI produces an NSIS installer and a portable executable as workflow arti
 - Supabase account sign-in, encrypted opt-in cloud backup/sync, and multi-device restore.
 - Android app, signing/notarization, and automatic updates.
 
-AI is deliberately not part of the current offline core and remains the final optional phase. The app must stay useful when completely disconnected.
+Cloud AI is not part of ORVEX. Printed OCR uses a local engine after its optional runtime and language data are downloaded. The base PDF editor remains useful without internet access.
 
 ## Security
 
