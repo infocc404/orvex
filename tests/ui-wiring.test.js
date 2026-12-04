@@ -20,3 +20,17 @@ test('all drawing tools are enabled with an open document', async () => {
     assert.ok(controls.includes(id), id + ' must be enabled when a PDF is open');
   }
 });
+
+
+test('image export and OCR controls are wired to real workflows', async () => {
+  const app = await readFile(new URL('../src/renderer/js/app.js', import.meta.url), 'utf8');
+  const html = await readFile(new URL('../src/renderer/index.html', import.meta.url), 'utf8');
+  for (const id of ['exportImagesButton', 'ocrButton', 'imageExportStart', 'imageExportCancel', 'imageExportClose', 'ocrRun', 'ocrSave', 'ocrClose', 'ocrCancel']) {
+    assert.ok(html.includes('id="' + id + '"'), id + ' must exist');
+    assert.ok(app.includes("$('" + id + "').addEventListener"), id + ' must have an event handler');
+  }
+  assert.match(app, /renderPdfPagesToImages/);
+  assert.match(app, /Tesseract\.createWorker/);
+  assert.match(app, /worker\.recognize/);
+  assert.match(app, /saveText/);
+});
