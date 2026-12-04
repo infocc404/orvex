@@ -7,7 +7,7 @@ This document records the migration of useful PDFora concepts into ORVEX's exist
 - ORVEX remains Electron + vanilla HTML/CSS/JavaScript.
 - PDFora's React/Vite frontend is not copied because ORVEX does not use React.
 - PDFora's Express/MongoDB authentication backend is not copied. It would add a separate server, database, account system and network dependency to a local-first desktop application.
-- PDFora's 30-tool catalog is adapted into `src/renderer/js/tool-catalog.js`, with explicit availability states and links to existing ORVEX actions.
+- PDFora's 30-tool catalog, plus ORVEX's existing open/read action, is adapted into `src/renderer/js/tool-catalog.js`, with explicit availability states and links to existing ORVEX actions.
 - No tool is labelled available unless ORVEX has an actual action for it.
 
 ## Reused or adapted ideas
