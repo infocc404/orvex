@@ -343,6 +343,7 @@ async function runOcr(){
       logger:message=>{
         if(message.status==='loading tesseract core')progress.textContent=(getLanguage()==='ar'?'تحميل محرك OCR: ':'Loading OCR core: ')+Math.round((message.progress||0)*100)+'%';
         else if(message.status==='loading language traineddata')progress.textContent=(getLanguage()==='ar'?'تحميل بيانات اللغة: ':'Downloading language data: ')+Math.round((message.progress||0)*100)+'%';
+        else if(message.status==='recognizing text')progress.textContent=(getLanguage()==='ar'?'التعرف على النص: ':'Recognizing text: ')+Math.round((message.progress||0)*100)+'%';
       }
     });
     const source=await buildPdfBytes();
