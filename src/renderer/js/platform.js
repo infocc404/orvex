@@ -1,13 +1,5 @@
-// ORVEX native bridge. Electron remains available during the staged Tauri migration.
-if (window.__TAURI__?.core?.invoke) {
-  const invoke = window.__TAURI__.core.invoke;
-  window.orvex = Object.freeze({
-    openPdf: () => invoke('open_pdf'),
-    savePdf: payload => invoke('save_pdf', { payload }),
-    getAppInfo: () => invoke('app_info'),
-    saveRecovery: payload => invoke('save_recovery', { payload }),
-    loadRecovery: () => invoke('load_recovery'),
-    clearRecovery: () => invoke('clear_recovery'),
-    openUpdateUrl: url => invoke('open_update_url', { url })
-  });
+// Electron's context-isolated preload exposes the only supported native bridge.
+// Keep filesystem access and privileged operations in src/preload/index.cjs.
+if (!window.orvex) {
+  throw new Error('ORVEX Electron preload bridge is unavailable. Restart the desktop application.');
 }

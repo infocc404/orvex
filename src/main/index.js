@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, shell, session } from 'electron';
 import path from 'node:path';
 import fs from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -21,8 +21,8 @@ function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1440,
     height: 940,
-    minWidth: 900,
-    minHeight: 640,
+    minWidth: 360,
+    minHeight: 560,
     backgroundColor: '#f4f1eb',
     show: false,
     webPreferences: {
@@ -82,6 +82,68 @@ function registerIpc() {
     return { canceled: false, path: target };
   });
 
+
+  ipcMain.handle('orvex:save-image-zip', async (event, payload) => {
+    assertTrusted(event);
+    if (!payload || typeof payload.name !== 'string' || !(payload.bytes instanceof Uint8Array)) throw new Error('Invalid image archive payload.');
+    if (payload.bytes.byteLength < 22 || payload.bytes.byteLength > MAX_PDF_BYTES ||
+        payload.bytes[0] !== 0x50 || payload.bytes[1] !== 0x4b || payload.bytes[2] !== 0x03 || payload.bytes[3] !== 0x04) {
+      throw new Error('Invalid ZIP archive.');
+    }
+    const result = await dialog.showSaveDialog(mainWindow, {
+      title: 'Save page images',
+      defaultPath: payload.name.replace(/\\.zip$/i, '') + '-images.zip',
+      filters: [{ name: 'ZIP archives', extensions: ['zip'] }]
+    });
+    if (result.canceled || !result.filePath) return { canceled: true };
+    const target = result.filePath.toLowerCase().endsWith('.zip') ? result.filePath : result.filePath + '.zip';
+    const temp = target + '.' + process.pid + '.tmp';
+    await fs.writeFile(temp, payload.bytes, { flag: 'wx' });
+    await fs.rename(temp, target);
+    return { canceled: false, path: target };
+  });
+
+  ipcMain.handle('orvex:save-image', async (event, payload) => {
+    assertTrusted(event);
+    if (!payload || typeof payload.name !== 'string' || !(payload.bytes instanceof Uint8Array) ||
+        !['image/png', 'image/jpeg'].includes(payload.mimeType)) throw new Error('Invalid image export payload.');
+    const png = payload.mimeType === 'image/png';
+    const valid = png
+      ? payload.bytes.length > 8 && payload.bytes[0] === 0x89 && payload.bytes[1] === 0x50 && payload.bytes[2] === 0x4e && payload.bytes[3] === 0x47
+      : payload.bytes.length > 3 && payload.bytes[0] === 0xff && payload.bytes[1] === 0xd8 && payload.bytes[payload.bytes.length - 2] === 0xff && payload.bytes[payload.bytes.length - 1] === 0xd9;
+    if (!valid || payload.bytes.byteLength > MAX_PDF_BYTES) throw new Error('Invalid or oversized image file.');
+    const extension = png ? 'png' : 'jpg';
+    const result = await dialog.showSaveDialog(mainWindow, {
+      title: 'Save page image',
+      defaultPath: payload.name.replace(/\\.(png|jpe?g)$/i, '') + '.' + extension,
+      filters: [{ name: png ? 'PNG images' : 'JPEG images', extensions: [extension] }]
+    });
+    if (result.canceled || !result.filePath) return { canceled: true };
+    const target = result.filePath.toLowerCase().endsWith('.' + extension) ? result.filePath : result.filePath + '.' + extension;
+    const temp = target + '.' + process.pid + '.tmp';
+    await fs.writeFile(temp, payload.bytes, { flag: 'wx' });
+    await fs.rename(temp, target);
+    return { canceled: false, path: target };
+  });
+
+  ipcMain.handle('orvex:save-text', async (event, payload) => {
+    assertTrusted(event);
+    if (!payload || typeof payload.name !== 'string' || typeof payload.text !== 'string' || payload.text.length > 20_000_000) {
+      throw new Error('Invalid text export payload.');
+    }
+    const result = await dialog.showSaveDialog(mainWindow, {
+      title: 'Save recognized text',
+      defaultPath: payload.name.replace(/\\.pdf$/i, '') + '-ocr.txt',
+      filters: [{ name: 'Text documents', extensions: ['txt'] }]
+    });
+    if (result.canceled || !result.filePath) return { canceled: true };
+    const target = result.filePath.toLowerCase().endsWith('.txt') ? result.filePath : result.filePath + '.txt';
+    const temp = target + '.' + process.pid + '.tmp';
+    await fs.writeFile(temp, payload.text, { encoding: 'utf8', flag: 'wx' });
+    await fs.rename(temp, target);
+    return { canceled: false, path: target };
+  });
+
   ipcMain.handle('orvex:save-recovery', async (event, payload) => {
     assertTrusted(event);
     if (!payload || typeof payload.name !== 'string' || !(payload.bytes instanceof Uint8Array)) throw new Error('Invalid recovery payload.');
@@ -134,6 +196,14 @@ function registerIpc() {
 
 app.whenReady().then(() => {
   app.setAppUserModelId('com.orvex.pdfstudio');
+  session.defaultSession.setPermissionRequestHandler((webContents, permission, callback) => {
+    const trusted = webContents.getURL().startsWith('file://') && webContents.getURL().includes('/src/renderer/index.html');
+    callback(trusted && permission === 'media');
+  });
+  session.defaultSession.setPermissionCheckHandler((webContents, permission) => {
+    const trusted = webContents?.getURL?.().startsWith('file://') && webContents.getURL().includes('/src/renderer/index.html');
+    return Boolean(trusted && permission === 'media');
+  });
   registerIpc();
   createWindow();
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
