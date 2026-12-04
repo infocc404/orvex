@@ -321,7 +321,7 @@ function collectLowConfidenceWords(data){
 }
 async function openOcr(){
   if(!await ensureOpenDocument())return;
-  $('ocrText').value='';$('ocrSave').disabled=true;
+  $('ocrText').value='';$('ocrText').dir=$('ocrLanguage').value==='ara'?'rtl':'auto';$('ocrSave').disabled=true;
   $('ocrWarnings').replaceChildren();
   const empty=document.createElement('li');empty.textContent=getLanguage()==='ar'?'لا توجد نتائج بعد.':'No results yet.';$('ocrWarnings').append(empty);
   $('ocrProgress').textContent=getLanguage()==='ar'?'سيتم تنزيل محرك OCR وبيانات اللغة عند البدء فقط. يبقى مستندك على جهازك.':'The OCR engine and language data are downloaded only when you start. Your document stays on this device.';
@@ -364,7 +364,7 @@ async function runOcr(){
       for(const word of collectLowConfidenceWords(recognition.data))uncertain.push({page:pageNumber,...word});
       canvas.width=1;canvas.height=1;
     }
-    textArea.value=results.join('\n\n');
+    textArea.value=results.join('\n\n');textArea.dir=language==='ara'?'rtl':'auto';
     if(uncertain.length){
       for(const item of uncertain.slice(0,150)){
         const li=document.createElement('li');
@@ -474,7 +474,7 @@ $('toolCatalogSearch').addEventListener('input',renderToolCatalog);
 $('exportImagesButton').addEventListener('click',openImageExport);$('ocrButton').addEventListener('click',openOcr);
 $('imageExportClose').addEventListener('click',()=>$('imageExportDialog').close());$('imageExportCancel').addEventListener('click',()=>$('imageExportDialog').close());
 $('imageExportStart').addEventListener('click',performImageExport);$('imageFormat').addEventListener('change',()=>{$('imageQualityWrap').hidden=$('imageFormat').value!=='jpeg';});
-$('ocrClose').addEventListener('click',()=>$('ocrDialog').close());$('ocrCancel').addEventListener('click',()=>$('ocrDialog').close());$('ocrRun').addEventListener('click',runOcr);$('ocrSave').addEventListener('click',saveOcrText);
+$('ocrLanguage').addEventListener('change',()=>{$('ocrText').dir=$('ocrLanguage').value==='ara'?'rtl':'auto';});$('ocrClose').addEventListener('click',()=>$('ocrDialog').close());$('ocrCancel').addEventListener('click',()=>$('ocrDialog').close());$('ocrRun').addEventListener('click',runOcr);$('ocrSave').addEventListener('click',saveOcrText);
 $('saveButton').addEventListener('click',()=>exportPdf());
 $('rotateButton').addEventListener('click',rotatePage);$('addPageButton').addEventListener('click',addPage);$('deletePageButton').addEventListener('click',deletePage);$('duplicatePageButton').addEventListener('click',duplicatePage);
 $('moveUpButton').addEventListener('click',()=>movePage(-1));$('moveDownButton').addEventListener('click',()=>movePage(1));
