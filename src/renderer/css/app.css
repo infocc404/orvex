@@ -98,3 +98,25 @@ body.dark .catalog-status.ready{background:#203d2c;color:#9dd8ae}body.dark .cata
 [dir=rtl] .catalog-heading,[dir=rtl] .catalog-card{text-align:right}
 @media(max-width:900px){.catalog-section{margin:36px 12px 16px}.tool-catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.catalog-heading{align-items:flex-start;flex-direction:column}.catalog-heading h2{font-size:22px}.tool-catalog-grid{grid-template-columns:1fr 1fr;gap:8px}.catalog-card{min-height:158px;padding:12px}.catalog-card strong{font-size:12px}.catalog-card small{font-size:9px}.catalog-filter{font-size:10px;padding:6px 9px}}
+
+
+/* PDF image export and local OCR dialogs */
+.feature-dialog{width:min(560px,calc(100vw - 28px));max-height:88vh;overflow:auto;border:1px solid var(--line);border-radius:20px;padding:24px;background:var(--panel);color:var(--ink);box-shadow:0 24px 80px #0003}
+.feature-dialog::backdrop{background:#11182788;backdrop-filter:blur(3px)}
+.feature-dialog form{display:grid;gap:16px}
+.feature-dialog .dialog-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.feature-dialog h2{font:500 23px Georgia,serif;margin:0}
+.feature-dialog label{display:grid;gap:7px;font-size:12px;color:var(--muted)}
+.feature-dialog select,.feature-dialog textarea{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:10px;font:inherit}
+.feature-dialog .dialog-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.feature-dialog .dialog-hint{margin:0;padding:11px 13px;border-radius:10px;background:var(--bg);font-size:11px;line-height:1.6;color:var(--muted)}
+.feature-dialog .dialog-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.feature-dialog button:disabled{opacity:.5;cursor:not-allowed}
+.ocr-dialog{width:min(680px,calc(100vw - 28px))}
+.ocr-warning-heading{font-size:11px;font-weight:700;color:var(--muted)}
+.ocr-warnings{display:flex;flex-wrap:wrap;gap:7px;list-style:none;margin:0;padding:0;max-height:95px;overflow:auto}
+.ocr-warnings li{font-size:11px;color:#a83232;background:#fff0ef;border:1px solid #f1c4c0;border-radius:8px;padding:5px 8px}
+body.dark .ocr-warnings li{background:#482927;color:#ffb7b1;border-color:#75423d}
+.ocr-result-label textarea{min-height:180px;resize:vertical;line-height:1.7;font-size:13px}
+[dir=rtl] .feature-dialog{text-align:right}
+@media(max-width:560px){.feature-dialog{padding:17px}.feature-dialog .dialog-fields{grid-template-columns:1fr}.feature-dialog .dialog-actions{justify-content:stretch}.feature-dialog .dialog-actions button{flex:1}}
