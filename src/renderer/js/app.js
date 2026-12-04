@@ -329,7 +329,8 @@ async function returnHome(){
   state.sourceBytes=null;state.pdf=null;state.pages=[];state.current=0;state.name='';state.dirty=false;clearTimeout(recoveryTimer);enableDocumentControls(false);
   $('workspace').hidden=true;$('homeScreen').hidden=false;$('homeButton').hidden=true;$('openButton').hidden=true;$('saveButton').hidden=true;$('saveButton').disabled=true;$('documentTitle').textContent='ORVEX · PDF Studio';$('pageCount').textContent='0';$('pageIndicator').textContent='—';setStatus(t('ready'));
 }
-$('homeButton').addEventListener('click',returnHome);\n$('toolCatalogSearch').addEventListener('input',renderToolCatalog);
+$('homeButton').addEventListener('click',returnHome);
+$('toolCatalogSearch').addEventListener('input',renderToolCatalog);
 $('saveButton').addEventListener('click',()=>exportPdf());
 $('rotateButton').addEventListener('click',rotatePage);$('addPageButton').addEventListener('click',addPage);$('deletePageButton').addEventListener('click',deletePage);$('duplicatePageButton').addEventListener('click',duplicatePage);
 $('moveUpButton').addEventListener('click',()=>movePage(-1));$('moveDownButton').addEventListener('click',()=>movePage(1));
