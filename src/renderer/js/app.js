@@ -6,6 +6,7 @@ import {
 } from './pdf-operations.js';
 import { t, setLanguage, getLanguage } from './i18n.js';
 import { initScannerEditor, fitImageSize } from './scanner-editor.js';
+import { TOOL_CATALOG, TOOL_CATEGORIES, TOOL_STATUS_LABELS } from './tool-catalog.js';
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('../../../node_modules/pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).href;
 const $ = id => document.getElementById(id);
@@ -14,6 +15,7 @@ let recoveryTimer=null;
 const controls = ['saveButton','zoomOut','zoomIn','fitButton','rotateButton','addPageButton','deletePageButton','searchInput','searchButton','duplicatePageButton','moveUpButton','moveDownButton','addTextButton','addMarkButton','highlightButton','rectangleButton','ellipseButton','penButton','lineButton','imageButton','signatureButton','watermarkButton','mergeButton','extractButton','optimizeButton','enhanceButton','metadataButton','formsButton'];
 const canvas = $('pdfCanvas');
 const ctx = canvas.getContext('2d', { alpha:false });
+let activeToolCategory='all';
 
 function notify(message){ const toast=$('toast'); toast.textContent=message; toast.classList.add('show'); clearTimeout(notify.timer); notify.timer=setTimeout(()=>toast.classList.remove('show'),3000); }
 function setStatus(message){ $('statusMessage').textContent=message; }
@@ -99,7 +101,7 @@ async function renderThumbnails(){
     const mini=document.createElement('canvas');
     if(item.blank){mini.width=100;mini.height=130;const c=mini.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,100,130);}
     else{const page=await state.pdf.getPage(item.sourceIndex+1);const vp=page.getViewport({scale:100/page.getViewport({scale:1}).width,rotation:(page.rotate+item.rotation)%360});mini.width=Math.max(1,Math.floor(vp.width));mini.height=Math.max(1,Math.floor(vp.height));await page.render({canvasContext:mini.getContext('2d'),viewport:vp,background:'#fff'}).promise;}
-    const label=document.createElement('span');label.textContent=`${t('page')} ${i+1}`;button.append(mini,label);button.addEventListener('click',async()=>{state.current=i;await renderCurrent();await renderThumbnails();});list.append(button);
+    const label=document.createElement('span');label.textContent=`${t('page')} ${i+1}`;button.append(mini,label);button.addEventListener('click',async()=>{state.current=i;await renderCurrent();await renderThumbnails();renderToolCatalog();});list.append(button);
   }
 }
 async function buildPdfBytes(){
@@ -254,7 +256,62 @@ async function optimize(){try{const current=await buildPdfBytes();const bytes=aw
 async function editMetadata(){const title=askText('Document title:',state.name);if(title===null)return;const author=askText('Author (leave blank to clear):','');if(author===null)return;const current=await buildPdfBytes();const bytes=await updatePdfMetadata(current,{title,author});await applyBytes(bytes);notify('Document metadata updated.');}
 async function forms(){try{const changed=state.pages.length!==state.pdf.numPages||state.pages.some((p,i)=>p.blank||p.sourceIndex!==i||p.rotation||(p.annotations?.length)||(p.images?.length));if(changed){notify('Export page edits before filling form fields.');return;}const fields=await listPdfFormFields(state.sourceBytes);if(!fields.length){notify('No interactive form fields were found in this PDF.');return;}const summary=fields.map(f=>f.name+' ('+f.type+')').join('\n');const raw=askText('Form fields found:\n'+summary+'\n\nEnter values as JSON (example: {"name":"Ali"}):','{}');if(raw===null)return;const values=JSON.parse(raw);const bytes=await fillPdfForm(state.sourceBytes,values);await applyBytes(bytes);notify('Form fields filled. Export to save.');}catch(e){notify(e.message||'Could not fill form fields.');}}
 
-$('openButton').addEventListener('click',openPdf);$('welcomeOpen').addEventListener('click',openPdf);
+
+function renderToolCatalog(){
+  const grid=$('toolCatalogGrid'),filters=$('toolCatalogFilters'),search=$('toolCatalogSearch');
+  if(!grid||!filters||!search)return;
+  const ar=getLanguage()==='ar',lang=ar?'ar':'en',query=search.value.trim().toLocaleLowerCase();
+  filters.replaceChildren();
+  for(const category of TOOL_CATEGORIES){
+    const button=document.createElement('button');button.type='button';button.className='catalog-filter';
+    button.textContent=category[lang];button.setAttribute('aria-pressed',String(activeToolCategory===category.id));
+    button.addEventListener('click',()=>{activeToolCategory=category.id;renderToolCatalog();});
+    filters.append(button);
+  }
+  grid.replaceChildren();
+  const filtered=TOOL_CATALOG.filter(tool=>{
+    const copy=tool[lang];
+    const matchesCategory=activeToolCategory==='all'||tool.category===activeToolCategory;
+    const matchesSearch=!query||(copy.title+' '+copy.description+' '+tool.en.title+' '+tool.ar.title).toLocaleLowerCase().includes(query);
+    return matchesCategory&&matchesSearch;
+  });
+  $('toolCatalogCount').textContent=ar?filtered.length+' أداة من '+TOOL_CATALOG.length:filtered.length+' of '+TOOL_CATALOG.length+' tools';
+  for(const tool of filtered){
+    const copy=tool[lang],card=document.createElement('button');card.type='button';card.className='catalog-card';
+    card.disabled=tool.status==='planned';card.setAttribute('aria-label',copy.title+' — '+TOOL_STATUS_LABELS[tool.status][lang]);
+    const top=document.createElement('span');top.className='catalog-card-top';
+    const icon=document.createElement('span');icon.className='catalog-card-icon';icon.textContent=({open:'↗',merge:'▤',split:'⇱',rotate:'⟳',compress:'⌁','pdf-image':'▧','image-pdf':'▣',edit:'✎',protect:'▣',unlock:'⌑',watermark:'◈',word:'W',excel:'X',powerpoint:'P',ocr:'⌕','page-numbers':'№','web-pdf':'◎',crop:'⌗',colors:'◐',reorder:'↕',signature:'✒',print:'▤',email:'✉',cloud:'☁','find-replace':'⌕','page-size':'▤',html:'</>',forms:'☷','secure-share':'◇',mobile:'▯',batch:'▦'})[tool.id]||'•';
+    const status=document.createElement('span');status.className='catalog-status '+tool.status;status.textContent=TOOL_STATUS_LABELS[tool.status][lang];
+    top.append(icon,status);
+    const title=document.createElement('strong');title.textContent=copy.title;
+    const description=document.createElement('small');description.textContent=copy.description;
+    card.append(top,title,description);
+    if(tool.status!=='planned')card.addEventListener('click',()=>runCatalogTool(tool.id));
+    grid.append(card);
+  }
+  if(!filtered.length){const empty=document.createElement('div');empty.className='catalog-empty';empty.textContent=ar?'لا توجد أدوات تطابق البحث.':'No tools match your search.';grid.append(empty);}
+}
+async function runCatalogTool(id){
+  const tool=TOOL_CATALOG.find(item=>item.id===id);if(!tool||tool.status==='planned')return;
+  const ar=getLanguage()==='ar';
+  const ensureDocument=async()=>{if(state.pdf)return true;await openPdf();return Boolean(state.pdf);};
+  switch(tool.action){
+    case 'open': await openPdf();break;
+    case 'merge': $('mergeInput').click();break;
+    case 'extract': if(await ensureDocument())await extractPages();break;
+    case 'rotate': if(await ensureDocument())await rotatePage();break;
+    case 'optimize': if(await ensureDocument())await optimize();break;
+    case 'scan': scannerEditor.open();break;
+    case 'edit': if(await ensureDocument())notify(ar?'يمكنك استخدام أدوات التعليق والرسم وإدراج الصور في شريط التحرير.':'Use the annotation, drawing and image tools in the editing toolbar.');break;
+    case 'watermark': if(await ensureDocument())addWatermark();break;
+    case 'reorder': if(await ensureDocument())notify(ar?'استخدم أزرار تحريك الصفحة للأعلى والأسفل في شريط الأدوات.':'Use the Move Up and Move Down controls to reorder pages.');break;
+    case 'signature': if(await ensureDocument())addSignature();break;
+    case 'search': if(await ensureDocument())$('searchInput').focus();break;
+    case 'forms': if(await ensureDocument())await forms();break;
+    default: break;
+  }
+}
+\n$('openButton').addEventListener('click',openPdf);$('welcomeOpen').addEventListener('click',openPdf);
 $('homeOpen').addEventListener('click',openPdf);$('homeOpenCard').addEventListener('click',openPdf);$('homeMerge').addEventListener('click',()=>$('mergeInput').click());$('homeMergeCard').addEventListener('click',()=>$('mergeInput').click());$('homeExtractCard').addEventListener('click',async()=>{await openPdf();if(state.pdf)await extractPages();});$('homeScanCard').addEventListener('click',()=>scannerEditor.open());$('scanButton').addEventListener('click',()=>scannerEditor.open());
 async function returnHome(){
   if(state.dirty){
@@ -265,7 +322,7 @@ async function returnHome(){
   state.sourceBytes=null;state.pdf=null;state.pages=[];state.current=0;state.name='';state.dirty=false;clearTimeout(recoveryTimer);enableDocumentControls(false);
   $('workspace').hidden=true;$('homeScreen').hidden=false;$('homeButton').hidden=true;$('openButton').hidden=true;$('saveButton').hidden=true;$('saveButton').disabled=true;$('documentTitle').textContent='ORVEX · PDF Studio';$('pageCount').textContent='0';$('pageIndicator').textContent='—';setStatus(t('ready'));
 }
-$('homeButton').addEventListener('click',returnHome);
+$('homeButton').addEventListener('click',returnHome);\n$('toolCatalogSearch').addEventListener('input',renderToolCatalog);
 $('saveButton').addEventListener('click',()=>exportPdf());
 $('rotateButton').addEventListener('click',rotatePage);$('addPageButton').addEventListener('click',addPage);$('deletePageButton').addEventListener('click',deletePage);$('duplicatePageButton').addEventListener('click',duplicatePage);
 $('moveUpButton').addEventListener('click',()=>movePage(-1));$('moveDownButton').addEventListener('click',()=>movePage(1));
@@ -276,7 +333,7 @@ $('mergeButton').addEventListener('click',()=>$('mergeInput').click());$('mergeI
 $('themeButton').addEventListener('click',()=>{state.dark=!state.dark;setTheme();});
 $('languageButton').addEventListener('click',()=>{const lang=setLanguage(getLanguage()==='en'?'ar':'en');$('languageButton').textContent=lang==='en'?'عربي':'English';updateTitle();renderThumbnails();});
 window.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='o'){e.preventDefault();openPdf();}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();exportPdf();}});
-setTheme();setLanguage(getLanguage());$('workspace').hidden=true;$('homeScreen').hidden=false;$('homeButton').hidden=true;$('openButton').hidden=true;$('documentTitle').textContent='ORVEX · PDF Studio';
+setTheme();setLanguage(getLanguage());renderToolCatalog();$('workspace').hidden=true;$('homeScreen').hidden=false;$('homeButton').hidden=true;$('openButton').hidden=true;$('documentTitle').textContent='ORVEX · PDF Studio';
 window.orvex.loadRecovery().then(async recovery=>{
   if(!recovery)return;
   const when=recovery.savedAt?new Date(recovery.savedAt).toLocaleString():'recently';
