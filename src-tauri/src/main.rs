@@ -4,6 +4,7 @@ use rfd::FileDialog;
 use serde::{Deserialize, Serialize};
 use std::{fs, path::PathBuf};
 use time::format_description::well_known::Rfc3339;
+use tauri::Manager;
 
 const MAX_FILE_BYTES: usize = 512 * 1024 * 1024;
 
