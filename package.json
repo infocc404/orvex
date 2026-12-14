@@ -11,7 +11,8 @@
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build",
     "test": "node --test",
-    "check": "node --check src/renderer/js/platform.js && node --check src/renderer/js/app.js && node --test"
+    "check": "node --check src/renderer/js/platform.js && node --check src/renderer/js/app.js && node --test",
+    "icons": "node scripts/generate-icons.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.8.0",
@@ -20,6 +21,8 @@
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.8.4",
-    "vite": "6.4.1"
+    "vite": "6.4.1",
+    "png-to-ico": "^2.1.8",
+    "sharp": "^0.34.5"
   }
 }
