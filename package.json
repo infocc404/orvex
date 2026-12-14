@@ -1,73 +1,25 @@
 {
   "name": "orvex",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "private": true,
-  "description": "ORVEX — offline-first PDF workspace",
-  "main": "src/main/index.js",
   "type": "module",
+  "description": "ORVEX — offline-first PDF workspace",
   "scripts": {
-    "start": "electron .",
-    "dev": "electron . --dev",
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "tauri": "tauri",
+    "tauri:dev": "tauri dev",
+    "tauri:build": "tauri build",
     "test": "node --test",
-    "build": "electron-builder --publish never",
-    "build:win": "electron-builder --win nsis portable --x64 --publish never",
-    "build:linux": "electron-builder --linux AppImage deb --x64 --publish never",
-    "build:mac": "electron-builder --mac dmg zip --publish never",
-    "check": "node --check src/main/index.js && node --check src/preload/index.cjs && node --check src/renderer/js/app.js && node --test"
+    "check": "node --check src/renderer/js/platform.js && node --check src/renderer/js/app.js && node --test"
   },
   "dependencies": {
+    "@tauri-apps/api": "^2.8.0",
     "pdf-lib": "1.17.1",
     "pdfjs-dist": "4.10.38"
   },
   "devDependencies": {
-    "electron": "45.6.0",
-    "electron-builder": "26.18.0"
-  },
-  "build": {
-    "appId": "com.orvex.pdfstudio",
-    "productName": "ORVEX",
-    "asar": true,
-    "directories": {
-      "output": "release"
-    },
-    "files": [
-      "src/**/*",
-      "node_modules/pdf-lib/**/*",
-      "node_modules/pdfjs-dist/build/**/*",
-      "node_modules/@pdf-lib/**/*",
-      "package.json"
-    ],
-    "win": {
-      "target": [
-        "nsis",
-        "portable"
-      ],
-      "artifactName": "ORVEX-${version}-${arch}.${ext}",
-      "icon": "src-tauri/icons/icon.ico"
-    },
-    "nsis": {
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
-      "createStartMenuShortcut": true,
-      "shortcutName": "ORVEX",
-      "artifactName": "ORVEX-Electron-${version}-${arch}-setup.${ext}"
-    },
-    "mac": {
-      "target": [
-        "dmg",
-        "zip"
-      ]
-    },
-    "linux": {
-      "target": [
-        "AppImage",
-        "deb"
-      ],
-      "category": "Office"
-    },
-    "portable": {
-      "artifactName": "ORVEX-Electron-${version}-${arch}-portable.${ext}"
-    }
+    "@tauri-apps/cli": "^2.8.4",
+    "vite": "6.4.1"
   }
 }
