@@ -18,6 +18,7 @@ struct AppInfo { version: String, platform: String }
 #[derive(Deserialize)]
 struct PdfPayload { name: String, bytes: Vec<u8> }
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct ImagePayload { name: String, mime_type: String, bytes: Vec<u8> }
 #[derive(Deserialize)]
 struct NamedBytesPayload { name: String, bytes: Vec<u8> }
