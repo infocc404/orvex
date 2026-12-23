@@ -2,7 +2,7 @@ import * as pdfjs from '../../../node_modules/pdfjs-dist/build/pdf.mjs';
 import { PDFDocument, StandardFonts, rgb, degrees } from '../../../node_modules/pdf-lib/dist/pdf-lib.esm.js';
 import {
   mergePdfDocuments, extractPdfPages, updatePdfMetadata, listPdfFormFields,
-  fillPdfForm, optimizePdf, replacePdfPageWithImage
+  fillPdfForm, optimizePdf, replacePdfPageWithImage, splitPdfIntoFiles
 } from './pdf-operations.js';
 import { t, setLanguage, getLanguage } from './i18n.js';
 import { initScannerEditor, fitImageSize } from './scanner-editor.js';
@@ -413,6 +413,16 @@ async function saveOcrText(){
   }catch(error){notify(error.message||'Could not save recognized text.');}
 }
 
+async function splitIntoFiles(){
+  if(!state.sourceBytes)return;
+  try{
+    const files=await splitPdfIntoFiles(await buildPdfBytes());
+    const archive=createZipArchive(files);
+    const base=(state.name||'ORVEX-document').replace(/\.pdf$/i,'');
+    const result=await window.orvex.saveArchive({name:base+'-split.zip',bytes:archive});
+    if(!result.canceled)notify('Each page was saved as a separate PDF inside the ZIP archive.');
+  }catch(error){notify(error.message||'PDF splitting failed.');}
+}
 async function numberPages(){
   if(!state.sourceBytes)return;
   const startRaw=askText('Starting page number:','1');if(startRaw===null)return;
@@ -494,6 +504,7 @@ async function runCatalogTool(id){
     case 'open': await openPdf();break;
     case 'merge': $('mergeInput').click();break;
     case 'extract': if(await ensureDocument())await extractPages();break;
+    case 'split': if(await ensureDocument())await splitIntoFiles();break;
     case 'rotate': if(await ensureDocument())await rotatePage();break;
     case 'optimize': if(await ensureDocument())await optimize();break;
     case 'scan': scannerEditor.open();break;
