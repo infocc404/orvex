@@ -13,7 +13,7 @@ import { addPageNumbers, cropPdfPages, createPdfHtmlDocument } from './advanced-
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('../../../node_modules/pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).href;
 const $ = id => document.getElementById(id);
-const state = { sourceBytes:null, pdf:null, pages:[], current:0, zoom:1, name:'', dark:localStorage.getItem('orvex-theme')==='dark', renderToken:0, viewport:null, pixelRatio:1, drawing:false, activeStroke:null, dirty:false, pendingPlacement:null };
+const state = { sourceBytes:null, pdf:null, pages:[], current:0, zoom:1, name:'', dark:localStorage.getItem('orvex-theme')==='dark', renderToken:0, viewport:null, pixelRatio:1, drawing:false, activeStroke:null, dirty:false, pendingPlacement:null, ocrReviewBoxes:{} };
 let recoveryTimer=null;
 const controls = ['saveButton','zoomOut','zoomIn','fitButton','rotateButton','addPageButton','deletePageButton','searchInput','searchButton','duplicatePageButton','moveUpButton','moveDownButton','addTextButton','addMarkButton','highlightButton','rectangleButton','ellipseButton','penButton','lineButton','imageButton','signatureButton','watermarkButton','mergeButton','extractButton','optimizeButton','enhanceButton','metadataButton','formsButton','exportImagesButton','ocrButton'];
 const canvas = $('pdfCanvas');
@@ -93,6 +93,11 @@ async function drawPageAnnotations(item,viewport,ratio=1,scale=1){
   for(const img of item.images||[]){
     try{const bitmap=await createImageBitmap(new Blob([img.bytes],{type:img.type}));const [x,y]=point(img.x,img.y);const w=img.width*scale,h=w*bitmap.height/bitmap.width;ctx.drawImage(bitmap,x,y-h,w,h);bitmap.close();}
     catch(error){console.warn('Image preview unavailable',error);}
+  }
+  const reviewBoxes=state.ocrReviewBoxes?.[state.current]||[];
+  for(const box of reviewBoxes){
+    const [x1,y1]=point(box.x,box.y),[x2,y2]=point(box.x+box.width,box.y+box.height);
+    ctx.save();ctx.strokeStyle='#dc2626';ctx.lineWidth=2.5;ctx.setLineDash([5,3]);ctx.strokeRect(Math.min(x1,x2),Math.min(y1,y2),Math.abs(x2-x1),Math.abs(y2-y1));ctx.restore();
   }
   ctx.restore();
 }
@@ -312,7 +317,7 @@ function collectLowConfidenceWords(data){
     if(Array.isArray(value)){value.forEach(visit);return;}
     if(typeof value.text==='string'&&Number.isFinite(value.confidence)&&value.text.trim()&&value.bbox){
       const key=value.text+'|'+value.confidence+'|'+JSON.stringify(value.bbox);
-      if(!seen.has(key)){seen.add(key);found.push({text:value.text.trim(),confidence:Math.round(value.confidence)});}
+      if(!seen.has(key)){seen.add(key);found.push({text:value.text.trim(),confidence:Math.round(value.confidence),bbox:value.bbox});}
       return;
     }
     for(const child of Object.values(value))if(child&&typeof child==='object')visit(child);
@@ -351,7 +356,7 @@ async function runOcr(){
     documentProxy=await pdfjs.getDocument({data:source.slice()}).promise;
     const indexes=$('ocrScope').value==='current'?[state.current]:Array.from({length:documentProxy.numPages},(_,i)=>i);
     if(indexes.length>100)throw new Error('OCR is limited to 100 pages per batch. Select the current page or split the document.');
-    const results=[],uncertain=[];
+    const results=[],uncertain=[],reviewBoxes={};
     for(let i=0;i<indexes.length;i++){
       const pageNumber=indexes[i]+1,page=await documentProxy.getPage(pageNumber);
       const viewport=page.getViewport({scale:2});
@@ -363,14 +368,25 @@ async function runOcr(){
       progress.textContent=(getLanguage()==='ar'?'التعرف على الصفحة ':'Recognizing page ')+pageNumber+' ('+(i+1)+'/'+indexes.length+')';
       const recognition=await worker.recognize(canvas,{}, {blocks:true});
       results.push(indexes.length>1?'--- '+(getLanguage()==='ar'?'الصفحة ':'Page ')+pageNumber+' ---\n'+recognition.data.text:recognition.data.text);
-      for(const word of collectLowConfidenceWords(recognition.data))uncertain.push({page:pageNumber,...word});
+      const lowWords=collectLowConfidenceWords(recognition.data);
+      for(const word of lowWords){
+        uncertain.push({page:pageNumber,...word});
+        if(word.bbox&&Number.isFinite(word.bbox.x0)&&Number.isFinite(word.bbox.x1)&&Number.isFinite(word.bbox.y0)&&Number.isFinite(word.bbox.y1)){
+          const [x,y]=viewport.convertToPdfPoint(word.bbox.x0,word.bbox.y1);
+          const [right,top]=viewport.convertToPdfPoint(word.bbox.x1,word.bbox.y0);
+          (reviewBoxes[indexes[i]]??=[]).push({x,y,width:right-x,height:top-y});
+        }
+      }
       canvas.width=1;canvas.height=1;
     }
-    textArea.value=results.join('\n\n');textArea.dir=language==='ara'?'rtl':'auto';
+    textArea.value=results.join('\n\n');textArea.dir=language==='ara'?'rtl':'auto';state.ocrReviewBoxes={...state.ocrReviewBoxes,...reviewBoxes};if(Object.keys(reviewBoxes).length)await renderCurrent();
     if(uncertain.length){
       for(const item of uncertain.slice(0,150)){
         const li=document.createElement('li');
-        li.textContent=(getLanguage()==='ar'?'صفحة ':'Page ')+item.page+' · '+item.text+' ('+item.confidence+'%)';
+        li.textContent=(getLanguage()==='ar'?'صفحة ':'Page ')+item.page+' · '+item.text+' ('+item.confidence+'%) · '+(getLanguage()==='ar'?'اضغط للتصحيح':'click to correct');
+        li.tabIndex=0;li.setAttribute('role','button');
+        const correct=()=>{const revised=askText(getLanguage()==='ar'?'اكتب الكلمة الصحيحة:':'Enter the corrected word:',item.text);if(revised===null||!revised)return;textArea.value=textArea.value.replace(item.text,revised);item.text=revised;li.textContent=(getLanguage()==='ar'?'صفحة ':'Page ')+item.page+' · '+item.text+' ('+item.confidence+'%)';};
+        li.addEventListener('click',correct);li.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();correct();}});
         warnings.append(li);
       }
       if(uncertain.length>150){const more=document.createElement('li');more.textContent='+'+(uncertain.length-150)+' more';warnings.append(more);}
