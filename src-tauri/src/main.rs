@@ -79,6 +79,16 @@ fn save_image_zip(payload: NamedBytesPayload) -> Result<SaveResult, String> {
 }
 
 #[tauri::command]
+fn save_archive(payload: NamedBytesPayload) -> Result<SaveResult, String> {
+    let b = &payload.bytes;
+    if b.len() < 22 || b.len() > MAX_FILE_BYTES || b.get(0..4) != Some(b"PK\\x03\\x04") { return Err("Invalid ZIP archive.".into()); }
+    let stem = std::path::Path::new(&payload.name).file_stem().unwrap_or_default().to_string_lossy();
+    let Some(path) = chosen_path(&format!("{stem}.zip"), "zip", ("ZIP archives", &["zip"])) else { return Ok(SaveResult { canceled: true }); };
+    save_bytes(&path, b)?;
+    Ok(SaveResult { canceled: false })
+}
+
+#[tauri::command]
 fn save_image(payload: ImagePayload) -> Result<SaveResult, String> {
     let (extension, valid) = match payload.mime_type.as_str() {
         "image/png" => ("png", payload.bytes.len() > 8 && payload.bytes.get(0..8) == Some(b"\x89PNG\r\n\x1a\n")),
@@ -165,7 +175,7 @@ fn app_info() -> AppInfo {
 
 fn main() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![open_pdf, save_pdf, save_image_zip, save_image, save_text, save_html, save_recovery, load_recovery, clear_recovery, app_info, open_update_url])
+        .invoke_handler(tauri::generate_handler![open_pdf, save_pdf, save_image_zip, save_archive, save_image, save_text, save_html, save_recovery, load_recovery, clear_recovery, app_info, open_update_url])
         .run(tauri::generate_context!())
         .expect("error while running ORVEX");
 }
