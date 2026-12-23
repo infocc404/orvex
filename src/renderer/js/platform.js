@@ -11,6 +11,7 @@ window.orvex = Object.freeze({
   },
   savePdf: (payload) => invoke('save_pdf', { payload: { ...payload, bytes: asBytes(payload.bytes) } }),
   saveImageZip: (payload) => invoke('save_image_zip', { payload: { ...payload, bytes: asBytes(payload.bytes) } }),
+  saveArchive: (payload) => invoke('save_archive', { payload: { ...payload, bytes: asBytes(payload.bytes) } }),
   saveImage: (payload) => invoke('save_image', { payload: { ...payload, bytes: asBytes(payload.bytes) } }),
   saveText: (payload) => invoke('save_text', { payload }),
   saveHtml: (payload) => invoke('save_html', { payload }),
