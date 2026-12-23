@@ -13,6 +13,7 @@ window.orvex = Object.freeze({
   saveImageZip: (payload) => invoke('save_image_zip', { payload: { ...payload, bytes: asBytes(payload.bytes) } }),
   saveImage: (payload) => invoke('save_image', { payload: { ...payload, bytes: asBytes(payload.bytes) } }),
   saveText: (payload) => invoke('save_text', { payload }),
+  saveHtml: (payload) => invoke('save_html', { payload }),
   getAppInfo: () => invoke('app_info'),
   saveRecovery: (payload) => invoke('save_recovery', { payload: { ...payload, bytes: asBytes(payload.bytes) } }),
   loadRecovery: async () => {
