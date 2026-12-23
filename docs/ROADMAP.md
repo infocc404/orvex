@@ -18,16 +18,21 @@
 
 ## Phase 2 — offline document tools
 
-- [ ] OCR workspace and image/PDF import flow.
+- [x] OCR workspace and PDF import flow.
+- [ ] OCR import of standalone image files.
 - [ ] Printed Arabic/English OCR with optional local language packs.
 - [ ] Optional Arabic/English handwriting model manager (separate download; never part of the base installer).
-- [ ] Confidence-aware red placeholders, inline word correction and review-before-export.
+- [x] Confidence-aware red boxes and click-to-correct low-confidence word review; searchable PDF text overlay remains planned.
 - [ ] Searchable PDF export with the original page image preserved.
 - [ ] End-to-end OCR validation on real Arabic/English printed and handwritten samples.
 - [x] Documented OCR engine separation, privacy, licensing and packaging strategy in `docs/OCR-ARCHITECTURE.md`.
 - [x] Brightness/contrast enhancement for selected scanned pages with an explicit rasterization warning.
 - [ ] Advanced scan cleanup (denoise, deskew and perspective correction).
-- [ ] Split into multiple files, batch conversion and image export.
+- [x] Split a PDF into one file per page and export the files as a ZIP archive.
+- [x] Batch-optimize up to 100 PDFs locally and export the results as a ZIP archive.
+- [x] Export selectable PDF text to a safe HTML document.
+- [x] Add sequential page numbers and crop page viewports by margins.
+- [ ] Batch conversion beyond PDF optimization and batch image export.
 - [ ] Password protection/decryption using a maintained native PDF engine.
 - [ ] More form controls, digital signatures and accessibility checks.
 - [ ] Robust compression with image downsampling controls.
