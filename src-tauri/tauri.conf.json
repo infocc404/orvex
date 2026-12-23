@@ -1,12 +1,12 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "ORVEX",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "identifier": "com.orvex.pdfstudio",
   "build": {
-    "beforeDevCommand": "npx --yes vite@6.4.1 --host 127.0.0.1",
+    "beforeDevCommand": "npm run dev",
     "devUrl": "http://127.0.0.1:5173",
-    "beforeBuildCommand": "npx --yes vite@6.4.1 build",
+    "beforeBuildCommand": "npm run build && npm run icons",
     "frontendDist": "../dist"
   },
   "app": {
@@ -16,13 +16,13 @@
         "title": "ORVEX",
         "width": 1440,
         "height": 940,
-        "minWidth": 900,
-        "minHeight": 640,
+        "minWidth": 360,
+        "minHeight": 560,
         "backgroundColor": "#f4f1eb"
       }
     ],
     "security": {
-      "csp": "default-src 'self' asset: http://asset.localhost; img-src 'self' asset: http://asset.localhost data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; worker-src 'self' blob:; connect-src ipc: http://ipc.localhost https://api.github.com"
+      "csp": "default-src 'self' asset: http://asset.localhost; img-src 'self' asset: http://asset.localhost data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdn.jsdelivr.net; connect-src ipc: http://ipc.localhost https://api.github.com https://cdn.jsdelivr.net https://tessdata.projectnaptha.com"
     }
   },
   "bundle": {
@@ -37,10 +37,6 @@
       }
     },
     "icon": [
-      "icons/32x32.png",
-      "icons/128x128.png",
-      "icons/128x128@2x.png",
-      "icons/icon.icns",
       "icons/icon.ico"
     ]
   }

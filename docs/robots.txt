@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://infocc404.github.io/orvex/sitemap.xml
