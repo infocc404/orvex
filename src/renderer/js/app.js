@@ -413,6 +413,25 @@ async function saveOcrText(){
   }catch(error){notify(error.message||'Could not save recognized text.');}
 }
 
+async function batchOptimize(files){
+  if(!files||!files.length){notify('Choose one or more PDF files.');return;}
+  if(files.length>100){notify('Batch processing is limited to 100 PDF files.');return;}
+  try{
+    const entries=[];
+    for(let index=0;index<files.length;index++){
+      const file=files[index];const bytes=new Uint8Array(await file.arrayBuffer());
+      if(String.fromCharCode(...bytes.slice(0,5))!=='%PDF-')throw new Error(file.name+' is not a valid PDF.');
+      const optimized=await optimizePdf(bytes);
+      const safeName=(file.name||('document-'+(index+1)+'.pdf')).replace(/[^\\p{L}\\p{N}._-]+/gu,'-').replace(/^\\.+/,'').slice(0,120)||('document-'+(index+1)+'.pdf');
+      entries.push({name:safeName.replace(/\\.pdf$/i,'')+'-optimized.pdf',bytes:optimized});
+      setStatus('Optimizing '+(index+1)+'/'+files.length+'…');
+    }
+    const archive=createZipArchive(entries);
+    const result=await window.orvex.saveArchive({name:'ORVEX-batch-optimized.zip',bytes:archive});
+    if(!result.canceled)notify('Batch complete: '+entries.length+' optimized PDFs saved in one ZIP archive.');
+  }catch(error){notify(error.message||'Batch processing failed.');}
+  finally{$('batchInput').value='';setStatus(t('ready'));}
+}
 async function splitIntoFiles(){
   if(!state.sourceBytes)return;
   try{
@@ -505,6 +524,7 @@ async function runCatalogTool(id){
     case 'merge': $('mergeInput').click();break;
     case 'extract': if(await ensureDocument())await extractPages();break;
     case 'split': if(await ensureDocument())await splitIntoFiles();break;
+    case 'batch': $('batchInput').click();break;
     case 'rotate': if(await ensureDocument())await rotatePage();break;
     case 'optimize': if(await ensureDocument())await optimize();break;
     case 'scan': scannerEditor.open();break;
@@ -546,7 +566,7 @@ $('moveUpButton').addEventListener('click',()=>movePage(-1));$('moveDownButton')
 $('zoomIn').addEventListener('click',()=>zoom(.1));$('zoomOut').addEventListener('click',()=>zoom(-.1));$('fitButton').addEventListener('click',fit);
 $('searchButton').addEventListener('click',searchText);$('searchInput').addEventListener('keydown',e=>{if(e.key==='Enter')searchText();});
 $('addTextButton').addEventListener('click',addText);$('addMarkButton').addEventListener('click',addMark);$('highlightButton').addEventListener('click',()=>addShape('highlight'));$('ellipseButton').addEventListener('click',()=>addShape('ellipse'));$('penButton').addEventListener('click',()=>{state.drawing=!state.drawing;canvas.style.cursor=state.drawing?'crosshair':'default';$('penButton').classList.toggle('active',state.drawing);notify(state.drawing?'Freehand pen enabled. Draw on the page.':'Freehand pen disabled.');});$('rectangleButton').addEventListener('click',()=>addShape('rectangle'));$('lineButton').addEventListener('click',()=>addShape('line'));$('imageButton').addEventListener('click',()=>$('imageInput').click());$('imageInput').addEventListener('change',addImage);$('signatureButton').addEventListener('click',addSignature);$('watermarkButton').addEventListener('click',addWatermark);
-$('mergeButton').addEventListener('click',()=>$('mergeInput').click());$('mergeInput').addEventListener('change',mergePdfs);$('extractButton').addEventListener('click',extractPages);$('enhanceButton').addEventListener('click',enhanceScan);$('optimizeButton').addEventListener('click',optimize);$('metadataButton').addEventListener('click',editMetadata);$('formsButton').addEventListener('click',forms);
+$('mergeButton').addEventListener('click',()=>$('mergeInput').click());$('mergeInput').addEventListener('change',mergePdfs);$('batchInput').addEventListener('change',event=>batchOptimize(event.target.files));$('extractButton').addEventListener('click',extractPages);$('enhanceButton').addEventListener('click',enhanceScan);$('optimizeButton').addEventListener('click',optimize);$('metadataButton').addEventListener('click',editMetadata);$('formsButton').addEventListener('click',forms);
 $('themeButton').addEventListener('click',()=>{state.dark=!state.dark;setTheme();});
 $('languageButton').addEventListener('click',()=>{const lang=setLanguage(getLanguage()==='en'?'ar':'en');$('languageButton').textContent=lang==='en'?'عربي':'English';updateTitle();renderThumbnails();renderToolCatalog();});
 window.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='o'){e.preventDefault();openPdf();}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();exportPdf();}});
