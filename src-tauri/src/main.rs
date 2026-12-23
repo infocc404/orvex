@@ -104,6 +104,18 @@ fn save_text(payload: TextPayload) -> Result<SaveResult, String> {
 }
 
 #[tauri::command]
+fn save_html(payload: TextPayload) -> Result<SaveResult, String> {
+    if payload.text.len() > 40_000_000 { return Err("HTML export is too large.".into()); }
+    if !payload.text.trim_start().to_ascii_lowercase().starts_with("<!doctype html") {
+        return Err("Invalid HTML export.".into());
+    }
+    let stem = std::path::Path::new(&payload.name).file_stem().unwrap_or_default().to_string_lossy();
+    let Some(path) = chosen_path(&format!("{stem}-export.html"), "html", ("HTML documents", &["html", "htm"])) else { return Ok(SaveResult { canceled: true }); };
+    save_bytes(&path, payload.text.as_bytes())?;
+    Ok(SaveResult { canceled: false })
+}
+
+#[tauri::command]
 fn save_recovery(app: tauri::AppHandle, payload: PdfPayload) -> Result<bool, String> {
     if !valid_pdf(&payload.bytes) { return Err("Invalid recovery PDF.".into()); }
     let dir = recovery_dir(&app)?;
@@ -153,7 +165,7 @@ fn app_info() -> AppInfo {
 
 fn main() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![open_pdf, save_pdf, save_image_zip, save_image, save_text, save_recovery, load_recovery, clear_recovery, app_info, open_update_url])
+        .invoke_handler(tauri::generate_handler![open_pdf, save_pdf, save_image_zip, save_image, save_text, save_html, save_recovery, load_recovery, clear_recovery, app_info, open_update_url])
         .run(tauri::generate_context!())
         .expect("error while running ORVEX");
 }
