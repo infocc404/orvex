@@ -9,6 +9,7 @@ import { initScannerEditor, fitImageSize } from './scanner-editor.js';
 import { TOOL_CATALOG, TOOL_CATEGORIES, TOOL_STATUS_LABELS } from './tool-catalog.js';
 import { renderPdfPagesToImages } from './pdf-image-export.js';
 import { createZipArchive } from './zip-archive.js';
+import { addPageNumbers, cropPdfPages, createPdfHtmlDocument } from './advanced-pdf-tools.js';
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('../../../node_modules/pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).href;
 const $ = id => document.getElementById(id);
@@ -396,6 +397,39 @@ async function saveOcrText(){
   }catch(error){notify(error.message||'Could not save recognized text.');}
 }
 
+async function numberPages(){
+  if(!state.sourceBytes)return;
+  const startRaw=askText('Starting page number:','1');if(startRaw===null)return;
+  const startAt=Number(startRaw);if(!Number.isInteger(startAt)||startAt<0||startAt>999999){notify('Enter a valid starting page number.');return;}
+  try{const bytes=await addPageNumbers(await buildPdfBytes(),{startAt});await applyBytes(bytes);notify('Page numbers added. Export to save.');}
+  catch(error){notify(error.message||'Could not add page numbers.');}
+}
+async function cropPages(){
+  if(!state.sourceBytes)return;
+  const ask=(label,initial)=>{const value=askText(label,initial);return value===null?null:Number(value);};
+  const top=ask('Crop top margin (PDF points):','24');if(top===null)return;
+  const right=ask('Crop right margin (PDF points):','24');if(right===null)return;
+  const bottom=ask('Crop bottom margin (PDF points):','24');if(bottom===null)return;
+  const left=ask('Crop left margin (PDF points):','24');if(left===null)return;
+  if([top,right,bottom,left].some(value=>!Number.isFinite(value)||value<0)){notify('Crop margins must be non-negative numbers.');return;}
+  try{const bytes=await cropPdfPages(await buildPdfBytes(),{top,right,bottom,left});await applyBytes(bytes);notify('Crop applied to all pages. Export to save.');}
+  catch(error){notify(error.message||'Could not crop pages.');}
+}
+async function exportPdfHtml(){
+  if(!await ensureOpenDocument())return;
+  try{
+    const bytes=await buildPdfBytes(),pdf=await pdfjs.getDocument({data:bytes.slice()}).promise,pages=[];
+    for(let index=0;index<pdf.numPages;index++){
+      const page=await pdf.getPage(index+1),content=await page.getTextContent();
+      pages.push(content.items.map(item=>item.str||'').join(' '));
+    }
+    const html=createPdfHtmlDocument(pages,state.name||'ORVEX PDF export');
+    const result=await window.orvex.saveHtml({name:state.name||'ORVEX-document.pdf',text:html});
+    if(!result.canceled)notify('Selectable PDF text exported as HTML. Scanned pages need OCR first.');
+    await pdf.destroy();
+  }catch(error){console.error(error);notify(error.message||'HTML export failed.');}
+}
+
 function renderToolCatalog(){
   const grid=$('toolCatalogGrid'),filters=$('toolCatalogFilters'),search=$('toolCatalogSearch');
   if(!grid||!filters||!search)return;
@@ -455,6 +489,9 @@ async function runCatalogTool(id){
     case 'signature': if(await ensureDocument())addSignature();break;
     case 'search': if(await ensureDocument())$('searchInput').focus();break;
     case 'forms': if(await ensureDocument())await forms();break;
+    case 'page-numbers': if(await ensureDocument())await numberPages();break;
+    case 'crop': if(await ensureDocument())await cropPages();break;
+    case 'html': if(await ensureDocument())await exportPdfHtml();break;
     default: break;
   }
 }
