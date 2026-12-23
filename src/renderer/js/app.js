@@ -357,6 +357,7 @@ async function runOcr(){
     const indexes=$('ocrScope').value==='current'?[state.current]:Array.from({length:documentProxy.numPages},(_,i)=>i);
     if(indexes.length>100)throw new Error('OCR is limited to 100 pages per batch. Select the current page or split the document.');
     const results=[],uncertain=[],reviewBoxes={};
+    for(const index of indexes)delete state.ocrReviewBoxes[index];
     for(let i=0;i<indexes.length;i++){
       const pageNumber=indexes[i]+1,page=await documentProxy.getPage(pageNumber);
       const viewport=page.getViewport({scale:2});
@@ -379,7 +380,7 @@ async function runOcr(){
       }
       canvas.width=1;canvas.height=1;
     }
-    textArea.value=results.join('\n\n');textArea.dir=language==='ara'?'rtl':'auto';state.ocrReviewBoxes={...state.ocrReviewBoxes,...reviewBoxes};if(Object.keys(reviewBoxes).length)await renderCurrent();
+    textArea.value=results.join('\n\n');textArea.dir=language==='ara'?'rtl':'auto';state.ocrReviewBoxes={...state.ocrReviewBoxes,...reviewBoxes};await renderCurrent();
     if(uncertain.length){
       for(const item of uncertain.slice(0,150)){
         const li=document.createElement('li');
@@ -422,8 +423,8 @@ async function batchOptimize(files){
       const file=files[index];const bytes=new Uint8Array(await file.arrayBuffer());
       if(String.fromCharCode(...bytes.slice(0,5))!=='%PDF-')throw new Error(file.name+' is not a valid PDF.');
       const optimized=await optimizePdf(bytes);
-      const safeName=(file.name||('document-'+(index+1)+'.pdf')).replace(/[^\p{L}\p{N}._-]+/gu,'-').replace(/^\.+/,'').slice(0,120)||('document-'+(index+1)+'.pdf');
-      entries.push({name:safeName.replace(/\.pdf$/i,'')+'-optimized.pdf',bytes:optimized});
+      const safeName=(file.name||('document-'+(index+1)+'.pdf')).replace(/[^\p{L}\p{N}._-]+/gu,'-').replace(/^\.+/,'').replace(/\.\.+/g,'.').slice(0,120)||('document-'+(index+1)+'.pdf');
+      entries.push({name:String(index+1).padStart(3,'0')+'-'+safeName.replace(/\.pdf$/i,'')+'-optimized.pdf',bytes:optimized});
       setStatus('Optimizing '+(index+1)+'/'+files.length+'…');
     }
     const archive=createZipArchive(entries);
