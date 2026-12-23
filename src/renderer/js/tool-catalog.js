@@ -29,7 +29,7 @@ export const TOOL_CATALOG = [
   { id:'forms', category:'edit', status:'partial', action:'forms', en:{title:'Fill PDF forms',description:'Discover and fill supported interactive form fields.'}, ar:{title:'ملء نماذج PDF',description:'اكتشاف وملء حقول النماذج التفاعلية المدعومة.'} },
   { id:'secure-share', category:'security', status:'planned', action:null, en:{title:'Secure sharing',description:'Share protected documents with controlled access.'}, ar:{title:'مشاركة آمنة',description:'مشاركة المستندات المحمية مع التحكم في الوصول.'} },
   { id:'mobile', category:'optimize', status:'planned', action:null, en:{title:'Mobile optimize',description:'Prepare a smaller, mobile-friendly PDF copy.'}, ar:{title:'تحسين للهاتف',description:'إنشاء نسخة PDF أصغر ومناسبة للهاتف.'} },
-  { id:'batch', category:'optimize', status:'planned', action:null, en:{title:'Batch processing',description:'Run the same operation on multiple files.'}, ar:{title:'معالجة جماعية',description:'تنفيذ العملية نفسها على عدة ملفات دفعة واحدة.'} }
+  { id:'batch', category:'optimize', status:'ready', action:'batch', en:{title:'Batch PDF optimization',description:'Optimize up to 100 PDFs offline and save the results together in a ZIP archive.'}, ar:{title:'تحسين PDF جماعياً',description:'تحسين ما يصل إلى 100 ملف PDF دون اتصال وحفظ النتائج في أرشيف ZIP واحد.'} }
 ];
 
 export const TOOL_CATEGORIES = [
