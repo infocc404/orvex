@@ -422,8 +422,8 @@ async function batchOptimize(files){
       const file=files[index];const bytes=new Uint8Array(await file.arrayBuffer());
       if(String.fromCharCode(...bytes.slice(0,5))!=='%PDF-')throw new Error(file.name+' is not a valid PDF.');
       const optimized=await optimizePdf(bytes);
-      const safeName=(file.name||('document-'+(index+1)+'.pdf')).replace(/[^\\p{L}\\p{N}._-]+/gu,'-').replace(/^\\.+/,'').slice(0,120)||('document-'+(index+1)+'.pdf');
-      entries.push({name:safeName.replace(/\\.pdf$/i,'')+'-optimized.pdf',bytes:optimized});
+      const safeName=(file.name||('document-'+(index+1)+'.pdf')).replace(/[^\p{L}\p{N}._-]+/gu,'-').replace(/^\.+/,'').slice(0,120)||('document-'+(index+1)+'.pdf');
+      entries.push({name:safeName.replace(/\.pdf$/i,'')+'-optimized.pdf',bytes:optimized});
       setStatus('Optimizing '+(index+1)+'/'+files.length+'…');
     }
     const archive=createZipArchive(entries);
