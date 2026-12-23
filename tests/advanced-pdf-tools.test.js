@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PDFDocument, StandardFonts } from 'pdf-lib';
 import { addPageNumbers, cropPdfPages, createPdfHtmlDocument } from '../src/renderer/js/advanced-pdf-tools.js';
+import { splitPdfIntoFiles } from '../src/renderer/js/pdf-operations.js';
 
 async function sample() {
   const doc = await PDFDocument.create();
@@ -33,4 +34,14 @@ test('HTML export escapes extracted content', () => {
   assert.match(html, /Test &amp; document/);
   assert.doesNotMatch(html, /<script>alert/);
   assert.match(html, /&lt;script&gt;/);
+});
+
+test('split creates one valid PDF per source page', async () => {
+  const sourceDoc = await PDFDocument.create();
+  sourceDoc.addPage([200, 300]);
+  sourceDoc.addPage([250, 350]);
+  const files = await splitPdfIntoFiles(new Uint8Array(await sourceDoc.save()));
+  assert.equal(files.length, 2);
+  assert.deepEqual(files.map(file => file.name), ['page-001.pdf', 'page-002.pdf']);
+  for (const file of files) assert.equal((await PDFDocument.load(file.bytes)).getPageCount(), 1);
 });
