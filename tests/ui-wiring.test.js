@@ -34,3 +34,11 @@ test('image export and OCR controls are wired to real workflows', async () => {
   assert.match(app, /worker\.recognize/);
   assert.match(app, /saveText/);
 });
+
+test('batch PDF tool has a file input and change handler', async () => {
+  const html = await readFile(new URL('../src/renderer/index.html', import.meta.url), 'utf8');
+  const app = await readFile(new URL('../src/renderer/js/app.js', import.meta.url), 'utf8');
+  assert.match(html, /id="batchInput"[^>]*multiple/);
+  assert.match(app, /\$\('batchInput'\)\.addEventListener\('change'/);
+  assert.match(app, /case 'batch': \$\('batchInput'\)\.click\(\)/);
+});

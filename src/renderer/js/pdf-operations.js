@@ -164,3 +164,16 @@ export async function replacePdfPageWithImage(bytes, index, imageBytes, mimeType
   page.drawImage(image, { x: 0, y: 0, width, height });
   return new Uint8Array(await doc.save({ useObjectStreams: true }));
 }
+
+export async function splitPdfIntoFiles(bytes) {
+  const source = await load(bytes);
+  const files = [];
+  for (let index = 0; index < source.getPageCount(); index++) {
+    const output = await PDFDocument.create();
+    const [page] = await output.copyPages(source, [index]);
+    output.addPage(page);
+    const number = String(index + 1).padStart(3, '0');
+    files.push({ name: 'page-' + number + '.pdf', bytes: new Uint8Array(await output.save({ useObjectStreams: true })) });
+  }
+  return files;
+}
