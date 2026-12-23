@@ -13,9 +13,9 @@
 ## Current limitations
 - Automatic paper-edge detection and perspective correction are not implemented.
 - Crop is numeric/manual rather than draggable corner handles.
-- The camera workflow has not yet been verified on a physical webcam in this environment.
+- The camera workflow still requires physical-device testing on Windows and Android.
 - OCR is not included in this scanner module. Printed OCR and handwriting recognition require separately tested optional model packs.
-- The Electron desktop app remains the supported desktop runtime. A dedicated Android package is a separate deliverable and must not be labelled as an Electron APK.
+- The desktop runtime is Tauri 2. A dedicated Android package is a separate deliverable and must not be confused with the Windows installer.
 
 ## Camera permissions
 The Electron main process grants the `media` permission only to the trusted local ORVEX renderer. The scanner requests video only and never requests microphone access. If permission is denied, the user can still import an image file.
