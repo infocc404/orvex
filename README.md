@@ -17,7 +17,7 @@
 
 ## Download
 
-The Windows installer is built by GitHub Actions. Open the [latest successful Windows build](https://github.com/infocc404/orvex/actions/workflows/bootstrap.yml) and download the `ORVEX-Tauri-Windows` artifact from its run. Workflow artifacts are temporary and expire; a tagged public GitHub Release is the intended permanent distribution channel.
+The Windows installer is published as a permanent [GitHub Release](https://github.com/infocc404/orvex/releases/latest) after the main-branch Tauri build succeeds. The Actions artifact is also retained temporarily for build verification.
 
 ## Build from source
 
