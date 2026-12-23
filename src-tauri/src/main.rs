@@ -81,7 +81,7 @@ fn save_image_zip(payload: NamedBytesPayload) -> Result<SaveResult, String> {
 #[tauri::command]
 fn save_archive(payload: NamedBytesPayload) -> Result<SaveResult, String> {
     let b = &payload.bytes;
-    if b.len() < 22 || b.len() > MAX_FILE_BYTES || b.get(0..4) != Some(b"PK\\x03\\x04") { return Err("Invalid ZIP archive.".into()); }
+    if b.len() < 22 || b.len() > MAX_FILE_BYTES || b.get(0..4) != Some(b"PK\x03\x04") { return Err("Invalid ZIP archive.".into()); }
     let stem = std::path::Path::new(&payload.name).file_stem().unwrap_or_default().to_string_lossy();
     let Some(path) = chosen_path(&format!("{stem}.zip"), "zip", ("ZIP archives", &["zip"])) else { return Ok(SaveResult { canceled: true }); };
     save_bytes(&path, b)?;
